@@ -1,0 +1,43 @@
+<?php
+
+return [
+    [
+        'id' => 'ext-radar-bekasi',
+        'key' => 'ext-radar-bekasi',
+        'source' => 'external',
+        'media' => 'Radar Bekasi',
+        'category' => 'Liputan Media',
+        'date_raw' => '2026-10-18',
+        'date_label' => \Carbon\Carbon::parse('2026-10-18')->translatedFormat('d F Y'),
+        'title' => 'Gerobak Angkasa Tambun Selatan Hadirkan Ruang Baca Keliling bagi Anak Desa',
+        'summary' => 'Inisiatif remaja Tambun Selatan menghadirkan perpustakaan keliling gratis mendapat sambutan hangat warga dan perangkat desa setempat.',
+        'url' => 'https://radarbekasi.id',
+        'image' => asset('assets/images/publications/publication-1.jpg'),
+    ],
+    [
+        'id' => 'ext-kompasiana',
+        'key' => 'ext-kompasiana',
+        'source' => 'external',
+        'media' => 'Kompasiana',
+        'category' => 'Liputan Media',
+        'date_raw' => '2026-09-02',
+        'date_label' => \Carbon\Carbon::parse('2026-09-02')->translatedFormat('d F Y'),
+        'title' => 'Menjaga Nyala Literasi Anak Melalui Gerakan Relawan Muda di Bekasi',
+        'summary' => 'Sebanyak 20 relawan muda rutin menggelar kelas membaca bersama setiap akhir pekan di dua lokasi binaan Tambun Selatan.',
+        'url' => 'https://www.kompasiana.com',
+        'image' => asset('assets/images/publications/publication-2.jpg'),
+    ],
+    [
+        'id' => 'ext-bekasi-kini',
+        'key' => 'ext-bekasi-kini',
+        'source' => 'external',
+        'media' => 'Bekasi Kini',
+        'category' => 'Liputan Media',
+        'date_raw' => '2026-08-14',
+        'date_label' => \Carbon\Carbon::parse('2026-08-14')->translatedFormat('d F Y'),
+        'title' => 'Kolaborasi Komunitas Literasi Remaja Perluas Akses Buku Bacaan Bermutu',
+        'summary' => 'Program penyaluran buku bacaan anak terus diperluas melalui kerja sama dengan berbagai mitra pendidikan dan perusahaan.',
+        'url' => 'https://bekasikini.com',
+        'image' => asset('assets/images/publications/publication-3.jpg'),
+    ],
+];
