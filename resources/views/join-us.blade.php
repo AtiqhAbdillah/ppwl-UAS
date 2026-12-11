@@ -111,11 +111,6 @@
                         <input id="join-whatsapp" name="whatsapp" type="tel" value="{{ old('whatsapp') }}" autocomplete="tel" maxlength="30" placeholder="Contoh: 0812 3456 7890" required>
                     </div>
 
-                    <div class="join-form-field join-type-fields" data-join-fields="volunteer" hidden>
-                        <label for="join-availability">Waktu yang biasanya tersedia</label>
-                        <input id="join-availability" name="availability" type="text" value="{{ old('availability') }}" maxlength="255" placeholder="Contoh: akhir pekan">
-                    </div>
-
                     <div class="join-form-field join-type-fields" data-join-fields="event" hidden>
                         <label for="join-event">Pilih kegiatan <span>*</span></label>
                         <select id="join-event" name="event_id">

@@ -24,7 +24,7 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \
     APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
-    SESSION_DRIVER=cookie \
+    SESSION_DRIVER=database \
     CACHE_STORE=array \
     QUEUE_CONNECTION=sync
 

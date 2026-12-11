@@ -55,6 +55,55 @@
                 <div class="publication-article-copy">
                     {!! strip_tags($publication->content) !== $publication->content ? $publication->content : nl2br(e($publication->content)) !!}
                 </div>
+                @if ($relatedPosts->isNotEmpty())
+                    <section class="publication-related" data-related-carousel aria-labelledby="publication-related-title">
+                        <div class="publication-related-heading">
+                            <div>
+                                <span class="publication-gallery-eyebrow">Jelajahi lainnya</span>
+                                <h2 id="publication-related-title">Publikasi Terkait</h2>
+                            </div>
+                            <div class="publication-related-controls">
+                                <button type="button" data-related-scroll="prev" aria-controls="publication-related-track" aria-label="Geser publikasi ke kiri">
+                                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" data-related-scroll="next" aria-controls="publication-related-track" aria-label="Geser publikasi ke kanan">
+                                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="publication-related-track" id="publication-related-track" data-related-track tabindex="0" aria-label="Daftar publikasi terkait">
+                            @foreach ($relatedPosts as $related)
+                                @php
+                                    $relatedImage = $related->featured_image_path
+                                        ? asset('assets/images/publications/'.$related->featured_image_path)
+                                        : 'https://placehold.co/600x400?text=No+Image';
+                                @endphp
+                                <article class="publication-related-card">
+                                    <button
+                                        class="publication-related-image"
+                                        type="button"
+                                        data-gallery-image="{{ $relatedImage }}"
+                                        aria-label="Lihat gambar {{ $related->title }}"
+                                    >
+                                        <img src="{{ $relatedImage }}" alt="{{ $related->title }}" loading="lazy" decoding="async">
+                                        <span><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i></span>
+                                    </button>
+                                    <div class="publication-related-card-body">
+                                        @if ($related->published_at)
+                                            <time datetime="{{ $related->published_at->format('Y-m-d') }}">
+                                                {{ $related->published_at->translatedFormat('d F Y') }}
+                                            </time>
+                                        @endif
+                                        <h3><a href="{{ route('publications.show', $related->slug) }}">{{ $related->title }}</a></h3>
+                                        <a class="publication-related-link" href="{{ route('publications.show', $related->slug) }}">
+                                            Baca berita <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                        </a>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
             </article>
             <aside class="publication-sidebar">
                 <section class="sidebar-box">

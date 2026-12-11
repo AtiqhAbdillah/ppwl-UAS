@@ -20,6 +20,8 @@ class JoinUsApplicationTest extends TestCase
             ->assertSee('Ikut Volunteer')
             ->assertSee('Volunteer Event')
             ->assertSee('Ajukan Kerja Sama')
+            ->assertDontSee('Waktu yang biasanya tersedia')
+            ->assertDontSee('join-availability')
             ->assertSee(route('join-us.applications.store'));
     }
 
