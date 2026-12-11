@@ -14,6 +14,36 @@ class PublicationGalleryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_publication_detail_shows_other_published_articles_in_a_lightbox_carousel(): void
+    {
+        $user = User::factory()->create();
+        $publication = Publication::create([
+            'title' => 'Berita Utama',
+            'slug' => 'berita-utama',
+            'category' => 'Sosial',
+            'content' => 'Deskripsi berita utama.',
+            'status' => 'published',
+            'created_by' => $user->id,
+        ]);
+        $related = Publication::create([
+            'title' => 'Berita Lainnya',
+            'slug' => 'berita-lainnya',
+            'category' => 'Sosial',
+            'content' => 'Deskripsi berita lainnya.',
+            'featured_image_path' => 'berita-lainnya.jpg',
+            'status' => 'published',
+            'created_by' => $user->id,
+        ]);
+
+        $this->get(route('publications.show', $publication->slug))
+            ->assertOk()
+            ->assertSee('Publikasi Terkait')
+            ->assertSee('data-related-carousel', false)
+            ->assertSee('data-gallery-image=', false)
+            ->assertSee('Berita Lainnya')
+            ->assertSee(route('publications.show', $related->slug), false);
+    }
+
     public function test_admin_can_add_and_remove_publication_gallery_images(): void
     {
         $admin = User::factory()->create();

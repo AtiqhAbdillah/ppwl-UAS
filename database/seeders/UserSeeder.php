@@ -14,24 +14,35 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => 'superadmin@literasitamsel.id'],
-            [
-                'name'       => 'Super Admin Tamsel',
-                'username'   => 'superadmin',
-                'password'   => Hash::make('password123'),
-                'role'       => 'super-admin',
-                'status'     => 'aktif',
-                'privileges' => [
-                    'publikasi'        => true,
-                    'digital_library'  => true,
-                    'join_us'          => true,
-                    'media_partners'   => true,
-                    'identitas_konten' => true,
-                ],
-                'deleted_at' => null,
-            ]
-        );
+        $superAdmin = User::withTrashed()
+            ->whereIn('email', ['superadmin@literasitamsel.id', 'superadmin@example.com'])
+            ->first();
+
+        $superAdminData = [
+            'name'       => 'Super Admin',
+            'username'   => 'superadmin',
+            'email'      => 'superadmin@example.com',
+            'password'   => Hash::make('admin123'),
+            'role'       => 'super-admin',
+            'status'     => 'aktif',
+            'privileges' => [
+                'publikasi'        => true,
+                'digital_library'  => true,
+                'join_us'          => true,
+                'media_partners'   => true,
+                'identitas_konten' => true,
+            ],
+        ];
+
+        if ($superAdmin) {
+            if ($superAdmin->trashed()) {
+                $superAdmin->restore();
+            }
+
+            $superAdmin->update($superAdminData);
+        } else {
+            User::create($superAdminData);
+        }
 
         User::updateOrCreate(
             ['email' => 'admin@literasitamsel.id'],
@@ -48,7 +59,6 @@ class UserSeeder extends Seeder
                     'media_partners'   => false,
                     'identitas_konten' => false,
                 ],
-                'deleted_at' => null,
             ]
         );
     }

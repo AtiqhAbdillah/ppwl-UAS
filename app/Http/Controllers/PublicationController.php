@@ -68,7 +68,13 @@ class PublicationController extends Controller
             ->take(4)
             ->get();
 
-        return view('publications.show', compact('publication', 'recentPosts'));
+        $relatedPosts = Publication::where('status', 'published')
+            ->where('id', '!=', $publication->id)
+            ->latest('published_at')
+            ->take(6)
+            ->get();
+
+        return view('publications.show', compact('publication', 'recentPosts', 'relatedPosts'));
     }
 
     /**

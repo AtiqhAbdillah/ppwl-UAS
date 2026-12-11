@@ -209,3 +209,41 @@ if (partnerCarousel) {
         prepareCarousel();
     }
 }
+
+document.querySelectorAll('[data-related-carousel]').forEach((carousel) => {
+    const track = carousel.querySelector('[data-related-track]');
+    const controls = carousel.querySelectorAll('[data-related-scroll]');
+
+    if (!track || controls.length === 0) {
+        return;
+    }
+
+    const updateControls = () => {
+        controls.forEach((button) => {
+            const atStart = track.scrollLeft <= 1;
+            const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+            button.disabled = track.scrollWidth <= track.clientWidth + 1
+                || (button.dataset.relatedScroll === 'prev' && atStart)
+                || (button.dataset.relatedScroll === 'next' && atEnd);
+        });
+    };
+
+    controls.forEach((button) => {
+        button.addEventListener('click', () => {
+            const firstCard = track.querySelector('.publication-related-card');
+            const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+            const distance = firstCard ? firstCard.getBoundingClientRect().width + gap : track.clientWidth;
+            const direction = button.dataset.relatedScroll === 'prev' ? -1 : 1;
+
+            track.scrollBy({ left: distance * direction, behavior: 'smooth' });
+        });
+    });
+
+    track.addEventListener('scroll', updateControls, { passive: true });
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(updateControls).observe(track);
+    } else {
+        window.addEventListener('resize', updateControls);
+    }
+    updateControls();
+});
