@@ -22,7 +22,7 @@ class UserSeeder extends Seeder
             'name'       => 'Super Admin',
             'username'   => 'superadmin',
             'email'      => 'superadmin@example.com',
-            'password'   => Hash::make('admin123'),
+            'password'   => Hash::make('password123'),
             'role'       => 'super-admin',
             'status'     => 'aktif',
             'privileges' => [
