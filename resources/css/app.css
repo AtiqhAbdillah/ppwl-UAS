@@ -1347,3 +1347,6 @@
     .join-form-actions { align-items: stretch; flex-direction: column; }
     .join-form-actions > .btn { width: 100%; }
 }
+[hidden] {
+    display: none !important;
+}

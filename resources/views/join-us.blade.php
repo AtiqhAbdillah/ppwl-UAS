@@ -92,9 +92,9 @@
             <form id="join-application-form-element" action="{{ route('join-us.applications.store') }}" method="POST">
                 @csrf
                 <input type="hidden" name="type" id="join-form-type" value="{{ $activeJoinType }}">
-                <div class="join-honeypot" aria-hidden="true">
-                    <label for="join-website">Website</label>
-                    <input type="text" name="website" id="join-website" tabindex="-1" autocomplete="off">
+                <div style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden;" aria-hidden="true">
+                    <label for="join-hp-trap">Jangan isi kolom ini</label>
+                    <input type="text" name="website" id="join-hp-trap" tabindex="-1" autocomplete="new-password">
                 </div>
 
                 <div class="join-form-grid">
