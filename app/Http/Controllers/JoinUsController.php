@@ -192,15 +192,25 @@ class JoinUsController extends Controller
         return view('admin.join-us.index', compact('settings', 'edit'));
     }
 
-    public function applicationsAdmin()
+    public function applicationsAdmin(string $type = 'volunteer')
     {
         $this->checkPrivilege();
 
-        $applications = JoinUsApplication::with('event')
+        $meta = $type === 'collaboration'
+            ? [
+                'title' => 'Pengajuan Kerja Sama Kolaborasi',
+                'subtitle' => 'Daftar pengajuan kemitraan, publikasi, dan kolaborasi yang masuk.',
+            ]
+            : [
+                'title' => 'Pendaftar Ikut Volunteer',
+                'subtitle' => 'Daftar calon relawan komunitas yang mengajukan diri melalui formulir Join Us.',
+            ];
+
+        $applications = JoinUsApplication::where('type', $type)
             ->latest()
             ->paginate(20);
 
-        return view('admin.join-us.applications', compact('applications'));
+        return view('admin.join-us.applications', compact('applications', 'type', 'meta'));
     }
 
     public function createEvent()
@@ -423,5 +433,31 @@ class JoinUsController extends Controller
         }
 
         return $slug;
+    }
+
+    public function showApplication(int $id)
+    {
+        $this->checkPrivilege();
+
+        $application = JoinUsApplication::findOrFail($id);
+
+        if ($application->status === 'baru') {
+            $application->update(['status' => 'dibaca']);
+        }
+
+        return view('admin.join-us.application-detail', compact('application'));
+    }
+
+    public function destroyApplication(int $id)
+    {
+        $this->checkPrivilege();
+
+        $application = JoinUsApplication::findOrFail($id);
+        $type = $application->type;
+        $application->delete();
+
+        return redirect()
+            ->route('admin.join-us.applications', $type)
+            ->with('success', 'Data pengajuan berhasil dihapus.');
     }
 }

@@ -5,7 +5,7 @@
 <section class="rounded-xl border border-slate-200 p-4 sm:p-5" aria-labelledby="publication-gallery-title">
     <div class="mb-4">
         <h2 id="publication-gallery-title" class="text-sm font-semibold text-slate-800">Galeri Foto</h2>
-        <p class="mt-1 text-xs text-slate-500">Tambahkan sampai 12 foto untuk ditampilkan bersama artikel. Maksimal 10 MB per foto.</p>
+        <p class="mt-1 text-xs text-slate-500">Tambahkan sampai 9 foto untuk ditampilkan bersama artikel. Maksimal 10 MB per foto.</p>
     </div>
 
     @if ($galleryImages->isNotEmpty())

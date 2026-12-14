@@ -2,31 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\LogAdminActivityJob;
 use App\Models\Publication;
-use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class PublicationController extends Controller
 {
-    /**
-     * Check if authenticated user has privilege for Publications page.
-     */
-    protected function checkPrivilege(): void
-    {
-        if (Auth::check() && ! Auth::user()->hasPrivilege('publications')) {
-            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengelola Publikasi.');
-        }
-    }
-
-    /**
-     * Display a listing of the resource for public view.
-     */
     public function index(Request $request)
     {
-        $query = Publication::withCount('galleryImages')->where('status', 'published');
+        $query = Publication::where('status', 'published');
 
         if ($request->filled('q')) {
             $keyword = $request->query('q');
@@ -52,12 +41,9 @@ class PublicationController extends Controller
         return view('publications.index', compact('articles', 'categories'));
     }
 
-    /**
-     * Display the specified resource for public view.
-     */
     public function show($slug)
     {
-        $publication = Publication::with('galleryImages')
+        $publication = Publication::with(['user', 'galleryImages'])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
@@ -68,21 +54,12 @@ class PublicationController extends Controller
             ->take(4)
             ->get();
 
-        $relatedPosts = Publication::where('status', 'published')
-            ->where('id', '!=', $publication->id)
-            ->latest('published_at')
-            ->take(6)
-            ->get();
-
-        return view('publications.show', compact('publication', 'recentPosts', 'relatedPosts'));
+        return view('publications.show', compact('publication', 'recentPosts'));
     }
 
-    /**
-     * Display a listing of publications for admin panel.
-     */
     public function indexAdmin(Request $request)
     {
-        $query = Publication::with('user')->withCount('galleryImages');
+        $query = Publication::with(['user', 'galleryImages']);
 
         if ($request->filled('q')) {
             $keyword = trim($request->query('q'));
@@ -112,58 +89,44 @@ class PublicationController extends Controller
         $articles = $query->latest('published_at')->paginate(6)->withQueryString();
 
         $defaultCategories = ['Kajian', 'Pendidikan', 'Sosial', 'Berita Komunitas', 'Opini & Literasi', 'Partnership', 'Liputan Media'];
-        $categories = array_values(array_unique(array_merge($defaultCategories, Publication::pluck('category')->filter()->unique()->values()->toArray())));
+        $dbCategories = Publication::pluck('category')->filter()->unique()->values()->toArray();
+        $categories = array_values(array_unique(array_merge($defaultCategories, $dbCategories)));
 
         return view('admin.publications.index', compact('articles', 'categories'));
     }
 
-    /**
-     * Show the dedicated create page for publication in admin.
-     */
     public function createAdmin()
     {
-        $this->checkPrivilege();
+        if (! Auth::user()->canManage('publikasi')) {
+            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk menambah publikasi.');
+        }
 
         $defaultCategories = ['Kajian', 'Pendidikan', 'Sosial', 'Berita Komunitas', 'Opini & Literasi', 'Partnership', 'Liputan Media'];
-        $categories = array_values(array_unique(array_merge($defaultCategories, Publication::pluck('category')->filter()->unique()->values()->toArray())));
+        $dbCategories = Publication::pluck('category')->filter()->unique()->values()->toArray();
+        $categories = array_values(array_unique(array_merge($defaultCategories, $dbCategories)));
 
         return view('admin.publications.create', compact('categories'));
     }
 
-    /**
-     * Show the dedicated edit page for publication in admin.
-     */
-    public function editAdmin($id)
-    {
-        $this->checkPrivilege();
-
-        $article = Publication::with(['user', 'galleryImages'])->findOrFail($id);
-        $defaultCategories = ['Kajian', 'Pendidikan', 'Sosial', 'Berita Komunitas', 'Opini & Literasi', 'Partnership', 'Liputan Media'];
-        $categories = array_values(array_unique(array_merge($defaultCategories, Publication::pluck('category')->filter()->unique()->values()->toArray())));
-
-        return view('admin.publications.edit', compact('article', 'categories'));
-    }
-
-    /**
-     * Store a newly created publication in storage.
-     */
     public function store(Request $request)
     {
-        $this->checkPrivilege();
+        if (! Auth::user()->canManage('publikasi')) {
+            abort(403, 'Akses ditolak.');
+        }
 
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
-            'published_at' => ['nullable', 'date'],
-            'content' => ['required', 'string'],
-            'status' => ['nullable', 'string', 'in:published,draft,Tayang,Draf'],
-            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
-            'gallery_images' => ['nullable', 'array', 'max:12'],
+            'title'            => ['required', 'string', 'max:255'],
+            'category'         => ['required', 'string', 'max:100'],
+            'published_at'     => ['nullable', 'date'],
+            'content'          => ['required', 'string'],
+            'external_link'    => ['nullable', 'url', 'max:500'],
+            'status'           => ['nullable', 'string', 'in:published,draft,Tayang,Draf'],
+            'featured_image'   => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
+            'gallery_images'   => ['nullable', 'array', 'max:9'],
             'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
-            'external_link' => ['nullable', 'url', 'max:500'],
         ]);
 
-        $status = in_array($validated['status'] ?? 'published', ['published', 'Tayang']) ? 'published' : 'draft';
+        $status = in_array($validated['status'] ?? 'published', ['published', 'Tayang'], true) ? 'published' : 'draft';
 
         $slugBase = Str::slug($validated['title']);
         $slug = $slugBase ?: 'publikasi-'.time();
@@ -171,75 +134,95 @@ class PublicationController extends Controller
             $slug .= '-'.Str::random(5);
         }
 
+        $dir = public_path('assets/images/publications');
         $imageName = null;
         if ($request->hasFile('featured_image')) {
-            $file = $request->file('featured_image');
-            $imageName = time().'-'.Str::random(6).'-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$file->getClientOriginalExtension();
-            $file->move(public_path('assets/images/publications'), $imageName);
+            $imageName = $this->storePublicationFile($request->file('featured_image'), $dir);
         }
-
-        $excerpt = Str::limit(strip_tags($validated['content']), 150);
-
-        $userId = auth()->id() ?? (User::first()->id ?? 1);
 
         $publication = Publication::create([
-            'title' => $validated['title'],
-            'slug' => $slug,
-            'category' => $validated['category'],
-            'published_at' => $validated['published_at'] ?? now()->toDateString(),
-            'excerpt' => $excerpt,
-            'content' => $validated['content'],
+            'title'               => $validated['title'],
+            'slug'                => $slug,
+            'category'            => $validated['category'],
+            'published_at'        => $validated['published_at'] ?? now()->toDateString(),
+            'excerpt'             => Str::limit(strip_tags($validated['content']), 150),
+            'content'             => $validated['content'],
             'featured_image_path' => $imageName,
-            'status' => $status,
-            'created_by' => $userId,
+            'status'              => $status,
+            'created_by'          => Auth::id(),
         ]);
 
-        $this->storeGalleryImages($publication, $request->file('gallery_images', []));
+        if ($request->hasFile('gallery_images')) {
+            foreach ($request->file('gallery_images') as $galleryFile) {
+                $galleryFileName = $this->storePublicationFile($galleryFile, $dir, 'gallery');
+                $publication->galleryImages()->create([
+                    'image_path' => $galleryFileName,
+                ]);
+            }
+        }
+
+        LogAdminActivityJob::dispatch(
+            Auth::user()->name,
+            'Publikasi',
+            'CREATE',
+            $validated['title']
+        );
+
+        $this->clearPublicationCache();
 
         return redirect()->route('admin.publications.index')
-            ->with('success', 'Publikasi "'.$validated['title'].'" berhasil diterbitkan!');
+            ->with('success', 'Publikasi "'.$publication->title.'" berhasil diterbitkan!');
     }
 
-    /**
-     * Update the specified publication in storage.
-     */
+    public function editAdmin($id)
+    {
+        if (! Auth::user()->canManage('publikasi')) {
+            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengedit publikasi.');
+        }
+
+        $article = Publication::with('galleryImages')->findOrFail($id);
+
+        $defaultCategories = ['Kajian', 'Pendidikan', 'Sosial', 'Berita Komunitas', 'Opini & Literasi', 'Partnership', 'Liputan Media'];
+        $dbCategories = Publication::pluck('category')->filter()->unique()->values()->toArray();
+        $categories = array_values(array_unique(array_merge($defaultCategories, $dbCategories)));
+
+        return view('admin.publications.edit', compact('article', 'categories'));
+    }
+
     public function update(Request $request, $id)
     {
-        $this->checkPrivilege();
+        if (! Auth::user()->canManage('publikasi')) {
+            abort(403, 'Akses ditolak.');
+        }
 
-        $publication = Publication::findOrFail($id);
+        $publication = Publication::with('galleryImages')->findOrFail($id);
 
         $validated = $request->validate([
-            'title' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
-            'published_at' => ['nullable', 'date'],
-            'content' => ['required', 'string'],
-            'status' => ['nullable', 'string', 'in:published,draft,Tayang,Draf'],
-            'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
-            'remove_image' => ['nullable', 'boolean'],
-            'gallery_images' => ['nullable', 'array', 'max:12'],
-            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
-            'remove_gallery_images' => ['nullable', 'array'],
-            'remove_gallery_images.*' => ['integer', 'distinct', 'exists:publication_images,id'],
-            'external_link' => ['nullable', 'url', 'max:500'],
+            'title'                   => ['required', 'string', 'max:255'],
+            'category'                => ['required', 'string', 'max:100'],
+            'published_at'            => ['nullable', 'date'],
+            'content'                 => ['required', 'string'],
+            'external_link'           => ['nullable', 'url', 'max:500'],
+            'status'                  => ['nullable', 'string', 'in:published,draft,Tayang,Draf'],
+            'featured_image'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
+            'remove_image'            => ['nullable', 'in:0,1'],
+            'gallery_images'          => ['nullable', 'array', 'max:9'],
+            'gallery_images.*'        => ['image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
+            'remove_gallery_images'   => ['nullable', 'array'],
+            'remove_gallery_images.*' => ['integer'],
         ]);
 
-        $removeIds = $validated['remove_gallery_images'] ?? [];
-        $imagesToRemove = $publication->galleryImages()->whereIn('id', $removeIds)->get();
-        if ($imagesToRemove->count() !== count($removeIds)) {
-            throw ValidationException::withMessages([
-                'remove_gallery_images' => 'Foto galeri yang dipilih tidak termasuk dalam publikasi ini.',
-            ]);
-        }
-
+        $removeIds = collect($validated['remove_gallery_images'] ?? [])->map(fn ($value) => (int) $value)->all();
+        $imagesToRemove = $publication->galleryImages->whereIn('id', $removeIds);
         $galleryFiles = $request->file('gallery_images', []);
-        if ($publication->galleryImages()->count() - $imagesToRemove->count() + count($galleryFiles) > 12) {
-            throw ValidationException::withMessages([
-                'gallery_images' => 'Maksimal 12 foto dapat disimpan dalam satu galeri publikasi.',
-            ]);
+
+        if (($publication->galleryImages->count() - $imagesToRemove->count() + count($galleryFiles)) > 10) {
+            return back()
+                ->withErrors(['gallery_images' => 'Total foto dokumentasi pada satu publikasi maksimal 10 foto.'])
+                ->withInput();
         }
 
-        $status = in_array($validated['status'] ?? 'published', ['published', 'Tayang']) ? 'published' : 'draft';
+        $status = in_array($validated['status'] ?? 'published', ['published', 'Tayang'], true) ? 'published' : 'draft';
 
         if ($publication->title !== $validated['title']) {
             $slugBase = Str::slug($validated['title']);
@@ -250,33 +233,36 @@ class PublicationController extends Controller
             $publication->slug = $slug;
         }
 
-        if ($request->boolean('remove_image')) {
-            if ($publication->featured_image_path && file_exists(public_path('assets/images/publications/'.$publication->featured_image_path))) {
-                @unlink(public_path('assets/images/publications/'.$publication->featured_image_path));
+        $dir = public_path('assets/images/publications');
+
+        if (($request->input('remove_image') === '1') && ! $request->hasFile('featured_image')) {
+            if ($publication->featured_image_path && file_exists($dir.'/'.$publication->featured_image_path)) {
+                @unlink($dir.'/'.$publication->featured_image_path);
             }
             $publication->featured_image_path = null;
         }
 
         if ($request->hasFile('featured_image')) {
-            if ($publication->featured_image_path && file_exists(public_path('assets/images/publications/' . $publication->featured_image_path))) {
-                @unlink(public_path('assets/images/publications/' . $publication->featured_image_path));
+            if ($publication->featured_image_path && file_exists($dir.'/'.$publication->featured_image_path)) {
+                @unlink($dir.'/'.$publication->featured_image_path);
             }
-
-            $file = $request->file('featured_image');
-            $imageName = time() . '-' . Str::random(6) . '-' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('assets/images/publications'), $imageName);
-            $publication->featured_image_path = $imageName;
+            $publication->featured_image_path = $this->storePublicationFile($request->file('featured_image'), $dir);
         }
 
         foreach ($imagesToRemove as $image) {
-            $path = public_path('assets/images/publications/'.$image->image_path);
+            $path = $dir.'/'.$image->image_path;
             if (file_exists($path)) {
-                unlink($path);
+                @unlink($path);
             }
             $image->delete();
         }
 
-        $this->storeGalleryImages($publication, $galleryFiles);
+        foreach ($galleryFiles as $galleryFile) {
+            $galleryFileName = $this->storePublicationFile($galleryFile, $dir, 'gallery');
+            $publication->galleryImages()->create([
+                'image_path' => $galleryFileName,
+            ]);
+        }
 
         $publication->title = $validated['title'];
         $publication->category = $validated['category'];
@@ -286,49 +272,65 @@ class PublicationController extends Controller
         $publication->status = $status;
         $publication->save();
 
+        LogAdminActivityJob::dispatch(
+            Auth::user()->name,
+            'Publikasi',
+            'UPDATE',
+            $validated['title']
+        );
+
+        $this->clearPublicationCache();
+
         return redirect()->route('admin.publications.index')
-            ->with('success', 'Perubahan publikasi "'.$publication->title.'" berhasil disimpan!');
+            ->with('success', 'Perubahan publikasi berhasil disimpan!');
     }
 
-    /**
-     * Remove the specified publication from storage.
-     */
     public function destroy($id)
     {
-        $this->checkPrivilege();
+        if (! Auth::user()->canManage('publikasi')) {
+            abort(403, 'Akses ditolak.');
+        }
 
-        $publication = Publication::findOrFail($id);
+        $publication = Publication::with('galleryImages')->findOrFail($id);
         $title = $publication->title;
 
         if ($publication->featured_image_path && file_exists(public_path('assets/images/publications/'.$publication->featured_image_path))) {
             @unlink(public_path('assets/images/publications/'.$publication->featured_image_path));
         }
 
+        // Event deleting() pada model Publication otomatis menghapus file fisik galleryImages
         $publication->delete();
+
+        LogAdminActivityJob::dispatch(
+            Auth::user()->name,
+            'Publikasi',
+            'DELETE',
+            $title
+        );
+
+        $this->clearPublicationCache();
 
         return redirect()->route('admin.publications.index')
             ->with('success', 'Publikasi "'.$title.'" berhasil dihapus!');
     }
 
-    /**
-     * Save validated gallery uploads alongside their publication.
-     *
-     * @param  array<int, \Illuminate\Http\UploadedFile>  $files
-     */
-    private function storeGalleryImages(Publication $publication, array $files): void
+    private function storePublicationFile(UploadedFile $file, string $dir, string $prefix = ''): string
     {
-        $directory = public_path('assets/images/publications');
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
+        File::ensureDirectoryExists($dir);
 
-        foreach ($files as $file) {
-            $imageName = 'gallery-'.Str::uuid().'.'.$file->getClientOriginalExtension();
-            $file->move($directory, $imageName);
+        $baseName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'image';
+        $prefixPart = $prefix !== '' ? $prefix.'-' : '';
+        $fileName = time().'-'.$prefixPart.Str::random(6).'-'.$baseName.'.'.$file->getClientOriginalExtension();
+        $file->move($dir, $fileName);
 
-            $publication->galleryImages()->create([
-                'image_path' => $imageName,
-            ]);
-        }
+        return $fileName;
+    }
+
+    private function clearPublicationCache(): void
+    {
+        Cache::forget('web.home.latest_publications');
+        Cache::forget('publications.categories');
+        Cache::forget('media_partners.articles');
+        Cache::forget('publications.all.published');
     }
 }

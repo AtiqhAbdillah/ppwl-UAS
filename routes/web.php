@@ -66,7 +66,11 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/admin/library/{book}', [BookController::class, 'destroy'])->name('admin.library.destroy');
 
     Route::get('/admin/join-us', [JoinUsController::class, 'indexAdmin'])->name('admin.join-us.index');
-    Route::get('/admin/join-us/applications', [JoinUsController::class, 'applicationsAdmin'])->name('admin.join-us.applications');
+    Route::get('/admin/join-us/applications/{type?}', [JoinUsController::class, 'applicationsAdmin'])
+        ->whereIn('type', ['volunteer', 'collaboration'])
+        ->name('admin.join-us.applications');
+    Route::get('/admin/join-us/applications/detail/{id}', [JoinUsController::class, 'showApplication'])->name('admin.join-us.applications.show');
+    Route::delete('/admin/join-us/applications/detail/{id}', [JoinUsController::class, 'destroyApplication'])->name('admin.join-us.applications.destroy');
     Route::get('/admin/join-us/events/create', [JoinUsController::class, 'createEvent'])->name('admin.join-us.events.create');
     Route::get('/admin/join-us/events/{id}/edit', [JoinUsController::class, 'editEvent'])->name('admin.join-us.events.edit');
     Route::post('/admin/join-us', [JoinUsController::class, 'updateAdmin'])->name('admin.join-us.update');

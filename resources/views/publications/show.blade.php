@@ -11,35 +11,6 @@
         <div class="publication-detail-layout">
             <article class="publication-article">
                 <img class="publication-feature-image" src="{{ $publication->featured_image_path ? asset('assets/images/publications/'.$publication->featured_image_path) : 'https://placehold.co/800x400?text=No+Image' }}" alt="{{ $publication->title }}" fetchpriority="high">
-                @if ($publication->galleryImages->isNotEmpty())
-                    <section class="publication-gallery" aria-labelledby="publication-gallery-title">
-                        <div class="publication-gallery-heading">
-                            <div>
-                                <span class="publication-gallery-eyebrow">Dokumentasi</span>
-                                <h2 id="publication-gallery-title">Galeri Kegiatan</h2>
-                            </div>
-                            <span>{{ $publication->galleryImages->count() }} foto</span>
-                        </div>
-                        <div class="publication-gallery-grid">
-                            @foreach ($publication->galleryImages as $image)
-                                <button
-                                    class="publication-gallery-item"
-                                    type="button"
-                                    data-gallery-image="{{ asset('assets/images/publications/'.$image->image_path) }}"
-                                    aria-label="Lihat foto {{ $loop->iteration }} dari {{ $publication->title }}"
-                                >
-                                    <img
-                                        src="{{ asset('assets/images/publications/'.$image->image_path) }}"
-                                        alt="{{ $publication->title }} — foto {{ $loop->iteration }}"
-                                        loading="lazy"
-                                        decoding="async"
-                                    >
-                                    <span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
-                                </button>
-                            @endforeach
-                        </div>
-                    </section>
-                @endif
                 <div class="publication-share">
                     <span>Bagikan:</span>
                     <div>
@@ -55,51 +26,33 @@
                 <div class="publication-article-copy">
                     {!! strip_tags($publication->content) !== $publication->content ? $publication->content : nl2br(e($publication->content)) !!}
                 </div>
-                @if ($relatedPosts->isNotEmpty())
-                    <section class="publication-related" data-related-carousel aria-labelledby="publication-related-title">
-                        <div class="publication-related-heading">
+
+                @if ($publication->galleryImages->isNotEmpty())
+                    <section class="publication-gallery" aria-labelledby="publication-gallery-title">
+                        <div class="publication-gallery-heading">
                             <div>
-                                <span class="publication-gallery-eyebrow">Jelajahi lainnya</span>
-                                <h2 id="publication-related-title">Publikasi Terkait</h2>
+                                <span class="publication-gallery-eyebrow">Dokumentasi</span>
+                                <h2 id="publication-gallery-title">Galeri Kegiatan</h2>
                             </div>
-                            <div class="publication-related-controls">
-                                <button type="button" data-related-scroll="prev" aria-controls="publication-related-track" aria-label="Geser publikasi ke kiri">
-                                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" data-related-scroll="next" aria-controls="publication-related-track" aria-label="Geser publikasi ke kanan">
-                                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                                </button>
-                            </div>
+                            <span>{{ $publication->galleryImages->count() }} foto</span>
                         </div>
-                        <div class="publication-related-track" id="publication-related-track" data-related-track tabindex="0" aria-label="Daftar publikasi terkait">
-                            @foreach ($relatedPosts as $related)
-                                @php
-                                    $relatedImage = $related->featured_image_path
-                                        ? asset('assets/images/publications/'.$related->featured_image_path)
-                                        : 'https://placehold.co/600x400?text=No+Image';
-                                @endphp
-                                <article class="publication-related-card">
-                                    <button
-                                        class="publication-related-image"
-                                        type="button"
-                                        data-gallery-image="{{ $relatedImage }}"
-                                        aria-label="Lihat gambar {{ $related->title }}"
+                        <div class="publication-gallery-grid">
+                            @foreach ($publication->galleryImages as $image)
+                                <button
+                                    class="publication-gallery-item"
+                                    type="button"
+                                    data-gallery-image="{{ asset('assets/images/publications/'.$image->image_path) }}"
+                                    data-gallery-index="{{ $loop->index }}"
+                                    aria-label="Lihat foto {{ $loop->iteration }} dari {{ $publication->title }}"
+                                >
+                                    <img
+                                        src="{{ asset('assets/images/publications/'.$image->image_path) }}"
+                                        alt="{{ $publication->title }} — foto {{ $loop->iteration }}"
+                                        loading="lazy"
+                                        decoding="async"
                                     >
-                                        <img src="{{ $relatedImage }}" alt="{{ $related->title }}" loading="lazy" decoding="async">
-                                        <span><i class="fa-solid fa-up-right-and-down-left-from-center" aria-hidden="true"></i></span>
-                                    </button>
-                                    <div class="publication-related-card-body">
-                                        @if ($related->published_at)
-                                            <time datetime="{{ $related->published_at->format('Y-m-d') }}">
-                                                {{ $related->published_at->translatedFormat('d F Y') }}
-                                            </time>
-                                        @endif
-                                        <h3><a href="{{ route('publications.show', $related->slug) }}">{{ $related->title }}</a></h3>
-                                        <a class="publication-related-link" href="{{ route('publications.show', $related->slug) }}">
-                                            Baca berita <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                                        </a>
-                                    </div>
-                                </article>
+                                    <span><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
+                                </button>
                             @endforeach
                         </div>
                     </section>
@@ -127,33 +80,105 @@
     </div>
 </section>
 
-<dialog class="publication-lightbox" id="publication-lightbox" aria-label="Foto galeri">
-    <button class="publication-lightbox-close" type="button" aria-label="Tutup foto">
+<div class="gallery-overlay" id="publication-lightbox" role="dialog" aria-modal="true" aria-label="Foto galeri kegiatan">
+    <button class="gallery-overlay-close" type="button" data-gallery-close aria-label="Tutup foto">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
-    <img src="" alt="" id="publication-lightbox-image">
-</dialog>
+
+    <div class="gallery-overlay-stage" data-gallery-stage>
+        <img src="" alt="" id="publication-lightbox-image">
+
+        <div class="gallery-overlay-controls" id="publication-lightbox-controls">
+            <button class="gallery-overlay-nav" type="button" data-gallery-prev aria-label="Foto sebelumnya">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            <span class="gallery-overlay-counter" id="publication-lightbox-counter">1 / 1</span>
+            <button class="gallery-overlay-nav" type="button" data-gallery-next aria-label="Foto berikutnya">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+</div>
 
 <script>
-    const publicationLightbox = document.getElementById('publication-lightbox');
-    const publicationLightboxImage = document.getElementById('publication-lightbox-image');
+    (() => {
+        const overlay = document.getElementById('publication-lightbox');
+        const overlayImage = document.getElementById('publication-lightbox-image');
+        const controls = document.getElementById('publication-lightbox-controls');
+        const counter = document.getElementById('publication-lightbox-counter');
+        const triggers = Array.from(document.querySelectorAll('[data-gallery-image]'));
 
-    document.querySelectorAll('[data-gallery-image]').forEach((button) => {
-        button.addEventListener('click', () => {
-            publicationLightboxImage.src = button.dataset.galleryImage;
-            publicationLightboxImage.alt = button.getAttribute('aria-label') || 'Foto galeri publikasi';
-            publicationLightbox.showModal();
-        });
-    });
-
-    publicationLightbox.querySelector('.publication-lightbox-close').addEventListener('click', () => {
-        publicationLightbox.close();
-    });
-
-    publicationLightbox.addEventListener('click', (event) => {
-        if (event.target === publicationLightbox) {
-            publicationLightbox.close();
+        if (!overlay || !overlayImage || triggers.length === 0) {
+            return;
         }
-    });
+
+        const items = triggers.map((btn) => ({
+            src: btn.dataset.galleryImage,
+            alt: btn.getAttribute('aria-label') || 'Foto galeri publikasi',
+        }));
+
+        let currentIndex = 0;
+
+        function renderSlide(index) {
+            const total = items.length;
+            currentIndex = ((index % total) + total) % total;
+            overlayImage.src = items[currentIndex].src;
+            overlayImage.alt = items[currentIndex].alt;
+            counter.textContent = `${currentIndex + 1} / ${total}`;
+            controls.hidden = total <= 1;
+        }
+
+        function openLightbox(index) {
+            renderSlide(index);
+            overlay.classList.add('is-open');
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            overlay.classList.remove('is-open');
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+            overlayImage.src = '';
+        }
+
+        triggers.forEach((button, idx) => {
+            button.addEventListener('click', (event) => {
+                event.preventDefault();
+                openLightbox(idx);
+            });
+        });
+
+        overlay.querySelector('[data-gallery-close]')?.addEventListener('click', closeLightbox);
+
+        overlay.querySelector('[data-gallery-prev]')?.addEventListener('click', (event) => {
+            event.stopPropagation();
+            renderSlide(currentIndex - 1);
+        });
+
+        overlay.querySelector('[data-gallery-next]')?.addEventListener('click', (event) => {
+            event.stopPropagation();
+            renderSlide(currentIndex + 1);
+        });
+
+        overlay.addEventListener('click', (event) => {
+            if (event.target === overlay || event.target.hasAttribute('data-gallery-stage')) {
+                closeLightbox();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (!overlay.classList.contains('is-open')) {
+                return;
+            }
+            if (event.key === 'Escape') {
+                closeLightbox();
+            } else if (event.key === 'ArrowLeft') {
+                renderSlide(currentIndex - 1);
+            } else if (event.key === 'ArrowRight') {
+                renderSlide(currentIndex + 1);
+            }
+        });
+    })();
 </script>
 @endsection

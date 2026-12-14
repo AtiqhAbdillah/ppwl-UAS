@@ -1225,6 +1225,115 @@
 .join-external-option a i { margin-left: 3px; font-size: 10px; }
 .join-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
+
+.gallery-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 64px 20px 88px;
+    user-select: none;
+}
+
+.gallery-overlay.is-open {
+    display: flex;
+}
+
+.gallery-overlay-close {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    width: 42px;
+    height: 42px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 23, 42, 0.75);
+    color: #ffffff;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    z-index: 10001;
+}
+
+.gallery-overlay-close:hover {
+    background: rgba(255, 255, 255, 0.22);
+    transform: scale(1.06);
+}
+
+.gallery-overlay-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.gallery-overlay-stage img {
+    max-width: 90vw;
+    max-height: calc(100vh - 152px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+/* Panel Navigasi Bawah — Posisi Tetap (Fixed) di Layar */
+.gallery-overlay-controls {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10001;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 8px 18px;
+    border-radius: 9999px;
+    color: #ffffff;
+    backdrop-filter: blur(6px);
+}
+
+.gallery-overlay-controls[hidden] {
+    display: none;
+}
+
+.gallery-overlay-nav {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.gallery-overlay-nav:hover {
+    background: rgba(255, 255, 255, 0.28);
+    transform: scale(1.06);
+}
+
+.gallery-overlay-counter {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    min-width: 48px;
+    text-align: center;
+}
+
 @media (max-width: 640px) {
     .publication-gallery { padding: 15px; }
     .publication-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -1237,4 +1346,7 @@
     .join-form-field-wide { grid-column: auto; }
     .join-form-actions { align-items: stretch; flex-direction: column; }
     .join-form-actions > .btn { width: 100%; }
+}
+[hidden] {
+    display: none !important;
 }
