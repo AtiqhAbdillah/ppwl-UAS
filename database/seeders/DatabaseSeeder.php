@@ -32,6 +32,7 @@ class DatabaseSeeder extends Seeder
             BookSeeder::class,
             PublicationSeeder::class,
             MediaPartnerSeeder::class,
+            EventSeeder::class,
         ]);
     }
 }
