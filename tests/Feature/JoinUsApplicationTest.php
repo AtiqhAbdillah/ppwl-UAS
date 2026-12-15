@@ -22,6 +22,7 @@ class JoinUsApplicationTest extends TestCase
             ->assertSee('Ajukan Kerja Sama')
             ->assertDontSee('Waktu yang biasanya tersedia')
             ->assertDontSee('join-availability')
+            ->assertSee(route('join-us.events'))
             ->assertSee(route('join-us.applications.store'));
     }
 
@@ -36,8 +37,8 @@ class JoinUsApplicationTest extends TestCase
 
         $this->get(route('join-us'))
             ->assertOk()
-            ->assertSee('Pilih event yang ingin diikuti')
-            ->assertSee('Kelas Membaca Akhir Pekan');
+            ->assertDontSee('Pilih event yang ingin diikuti')
+            ->assertSee(route('join-us.events'));
 
         $baseInput = [
             'name' => 'Nadia Literasi',

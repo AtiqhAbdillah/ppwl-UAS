@@ -3,7 +3,7 @@
 @section('content')
 @php
     $activeJoinType = old('type', request('type'));
-    $validJoinTypes = ['volunteer', 'event', 'collaboration'];
+    $validJoinTypes = ['volunteer', 'collaboration'];
     $initialJoinType = in_array($activeJoinType, $validJoinTypes, true) ? $activeJoinType : null;
     $volunteerClosed = in_array(strtolower((string) ($settings['volunteer']['status'] ?? 'buka')), ['tutup', 'berakhir', 'closed']);
     $collaborationClosed = in_array(strtolower((string) ($settings['collaboration']['status'] ?? 'buka')), ['tutup', 'berakhir', 'closed']);
@@ -52,11 +52,7 @@
                 <span class="join-choice-icon"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i></span>
                 <h2>Volunteer Event</h2>
                 <p>Terlibat pada agenda literasi tertentu sesuai waktu dan kemampuan Anda.</p>
-                @if ($openEvents->isEmpty())
-                    <button class="btn btn-primary" type="button" disabled>Belum ada pendaftaran</button>
-                @else
-                    <button class="btn btn-primary" type="button" data-join-select="event" aria-controls="join-application-form" aria-expanded="false">Pilih event</button>
-                @endif
+                <a class="btn btn-primary" href="{{ route('join-us.events') }}">Pilih event</a>
             </article>
 
             <article class="join-choice-card">
@@ -111,22 +107,6 @@
                         <input id="join-whatsapp" name="whatsapp" type="tel" value="{{ old('whatsapp') }}" autocomplete="tel" maxlength="30" placeholder="Contoh: 0812 3456 7890" required>
                     </div>
 
-                    <div class="join-form-field join-type-fields" data-join-fields="event" hidden>
-                        <label for="join-event">Pilih kegiatan <span>*</span></label>
-                        <select id="join-event" name="event_id">
-                            <option value="">Pilih event yang ingin diikuti</option>
-                            @foreach ($openEvents as $event)
-                                <option
-                                    value="{{ $event['id'] }}"
-                                    data-form-url="{{ $event['form_link'] ?? '' }}"
-                                    @selected((string) old('event_id', request('event')) === (string) $event['id'])
-                                >
-                                    {{ $event['title'] }}{{ !empty($event['area']) ? ' — '.$event['area'] : '' }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
                     <div class="join-form-field join-type-fields" data-join-fields="collaboration" hidden>
                         <label for="join-organization">Nama organisasi atau institusi <span>*</span></label>
                         <input id="join-organization" name="organization" type="text" value="{{ old('organization') }}" maxlength="255" autocomplete="organization">
@@ -153,17 +133,11 @@
     const joinFormTitle = document.getElementById('join-form-title');
     const joinFormDescription = document.getElementById('join-form-description');
     const joinExternalForm = document.getElementById('join-external-form');
-    const joinEventSelect = document.getElementById('join-event');
     const joinFormContent = {
         volunteer: {
             title: 'Daftar sebagai volunteer',
             description: 'Ceritakan waktu dan cara Anda ingin terlibat dalam kegiatan komunitas.',
             motivation: 'Apa yang mendorong Anda bergabung sebagai volunteer?'
-        },
-        event: {
-            title: 'Daftar volunteer event',
-            description: 'Pilih kegiatan yang ingin diikuti dan ceritakan sedikit tentang diri Anda.',
-            motivation: 'Apa yang ingin Anda kontribusikan di kegiatan ini?'
         },
         collaboration: {
             title: 'Ajukan kerja sama',
@@ -178,10 +152,7 @@
 
     function updateJoinExternalForm(type) {
         let url = joinExternalUrls[type] || '';
-        if (type === 'event' && joinEventSelect) {
-            url = joinEventSelect.selectedOptions[0]?.dataset.formUrl || '';
-        }
-
+        if (!joinExternalForm) return;
         joinExternalForm.hidden = !url;
         if (url) {
             joinExternalForm.href = url;
@@ -230,8 +201,6 @@
             button.setAttribute('aria-expanded', 'false');
         });
     });
-
-    joinEventSelect?.addEventListener('change', () => updateJoinExternalForm('event'));
 
     const initialJoinType = @json($initialJoinType);
     if (initialJoinType) {
