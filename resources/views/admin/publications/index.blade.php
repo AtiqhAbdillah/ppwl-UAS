@@ -147,87 +147,6 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
-                    @php
-                        $adminExternalItems = collect(require resource_path('views/partials/external-news.php'))->filter(function ($item) {
-                            $q = strtolower(trim((string) request('q', '')));
-                            $cat = trim((string) request('category', ''));
-                            $status = trim((string) request('status', ''));
-
-                            if ($q !== '' && !str_contains(strtolower($item['title']), $q) && !str_contains(strtolower($item['summary']), $q) && !str_contains(strtolower($item['media']), $q)) {
-                                return false;
-                            }
-                            if ($cat !== '' && strcasecmp($item['category'], $cat) !== 0) {
-                                return false;
-                            }
-                            if ($status !== '' && !in_array($status, ['Tayang', 'published'])) {
-                                return false;
-                            }
-                            return true;
-                        })->values();
-                    @endphp
-
-                    @foreach ($adminExternalItems as $ext)
-                        <tr class="hover:bg-slate-50/60 transition group admin-pub-row {{ $articles->currentPage() === 1 ? '' : 'hidden' }}" data-source="external" data-static-external="1" data-ext-key="{{ $ext['key'] }}">
-                                <td class="px-4 sm:px-6 py-4 text-center font-['Poppins'] font-bold text-xs text-slate-400">
-                                    EK
-                                </td>
-                                <td class="px-4 sm:px-6 py-4">
-                                    <div class="flex items-start gap-3.5 max-w-lg">
-                                        <img
-                                            src="{{ $ext['image'] }}"
-                                            alt="Sampul artikel eksternal"
-                                            class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100"
-                                            onerror="this.src='https://placehold.co/600x400?text=No+Image'"
-                                        >
-                                        <div class="min-w-0">
-                                            <div class="font-semibold text-slate-900 group-hover:text-[#0A2373] transition line-clamp-1">
-                                                {{ $ext['title'] }}
-                                            </div>
-                                            <p class="text-xs text-slate-500 mt-1 line-clamp-1">
-                                                {{ $ext['summary'] }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="px-4 sm:px-6 py-4">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-orange-50 text-orange-700">
-                                        {{ $ext['media'] }} ({{ $ext['category'] }})
-                                    </span>
-                                </td>
-                                <td class="px-4 sm:px-6 py-4 text-xs text-slate-500 whitespace-nowrap">
-                                    {{ $ext['date_label'] }}
-                                </td>
-                                <td class="px-4 sm:px-6 py-4 text-center">
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                        Tayang
-                                    </span>
-                                </td>
-                                @if ($canManagePublications)
-                                    <td class="px-4 sm:px-6 py-4 text-center whitespace-nowrap">
-                                        <div class="inline-flex items-center gap-1">
-                                            <button
-                                                type="button"
-                                                onclick="editStaticExternal(@js($ext))"
-                                                class="p-2 rounded-lg text-slate-400 hover:text-[#0A2373] hover:bg-slate-100 transition cursor-pointer"
-                                                title="Edit publikasi"
-                                            >
-                                                <i class="fa-regular fa-pen-to-square text-xs"></i>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onclick="deleteStaticExternal(@js($ext['key']), @js($ext['title']))"
-                                                class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                                                title="Hapus artikel"
-                                            >
-                                                <i class="fa-regular fa-trash-can text-xs"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-
                     @forelse ($articles as $index => $article)
                         @php
                             $rowNumber = ($articles->currentPage() - 1) * $articles->perPage() + $loop->iteration;
@@ -271,7 +190,7 @@
 
                             <!-- Category -->
                             <td class="px-4 sm:px-6 py-4">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#E8EEF8] text-[#0A2373]">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium {{ $pubSource === 'external' ? 'bg-orange-50 text-orange-700' : 'bg-[#E8EEF8] text-[#0A2373]' }}">
                                     {{ $article->category }}
                                 </span>
                             </td>
@@ -323,16 +242,14 @@
                             @endif
                         </tr>
                     @empty
-                        @if ($adminExternalItems->isEmpty())
-                            <tr>
-                                <td colspan="{{ $canManagePublications ? 6 : 5 }}" class="px-6 py-12 text-center text-slate-400 text-xs sm:text-sm">
-                                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                                        <i class="fa-solid fa-file-circle-question text-lg"></i>
-                                    </div>
-                                    Tidak ada data publikasi yang sesuai kriteria pencarian.
-                                </td>
-                            </tr>
-                        @endif
+                        <tr>
+                            <td colspan="{{ $canManagePublications ? 6 : 5 }}" class="px-6 py-12 text-center text-slate-400 text-xs sm:text-sm">
+                                <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                    <i class="fa-solid fa-file-circle-question text-lg"></i>
+                                </div>
+                                Tidak ada data publikasi yang sesuai kriteria pencarian.
+                            </td>
+                        </tr>
                     @endforelse
                     <tr id="admin-pub-source-empty" class="hidden">
                         <td colspan="{{ $canManagePublications ? 6 : 5 }}" class="px-6 py-12 text-center text-slate-400 text-xs sm:text-sm">
@@ -402,56 +319,14 @@
     </div>
 
     <script>
-        const ADMIN_PUB_PAGE = {{ (int) $articles->currentPage() }};
-        const HIDDEN_EXT_KEY = 'pub_hidden_static_external_v1';
-
-        function getHiddenStaticExternals() {
-            try {
-                const raw = localStorage.getItem(HIDDEN_EXT_KEY);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function editStaticExternal(item) {
-            try {
-                sessionStorage.setItem('pub_prefill_external', JSON.stringify(item));
-            } catch (e) {}
-            window.location.href = @json(route('admin.publications.create'));
-        }
-
-        function deleteStaticExternal(key, title) {
-            if (!confirm('Apakah Anda yakin ingin menghapus publikasi "' + title + '"?')) return;
-            const hidden = getHiddenStaticExternals();
-            if (!hidden.includes(key)) {
-                hidden.push(key);
-                try {
-                    localStorage.setItem(HIDDEN_EXT_KEY, JSON.stringify(hidden));
-                } catch (e) {}
-            }
-            const sourceSelect = document.getElementById('admin-pub-source-filter');
-            filterAdminPubSource(sourceSelect ? sourceSelect.value : '');
-        }
-
         function filterAdminPubSource(source) {
             const rows = document.querySelectorAll('tr.admin-pub-row');
             const emptyRow = document.getElementById('admin-pub-source-empty');
-            const hiddenKeys = getHiddenStaticExternals();
             let visibleCount = 0;
 
             rows.forEach(row => {
                 const rowSource = row.getAttribute('data-source');
-                const isStaticExternal = row.getAttribute('data-static-external') === '1';
-                const extKey = row.getAttribute('data-ext-key');
-                let show = !source || rowSource === source;
-                if (isStaticExternal && extKey && hiddenKeys.includes(extKey)) {
-                    show = false;
-                }
-                if (!source && isStaticExternal && ADMIN_PUB_PAGE !== 1) {
-                    show = false;
-                }
+                const show = !source || rowSource === source;
                 row.classList.toggle('hidden', !show);
                 if (show) visibleCount++;
             });
