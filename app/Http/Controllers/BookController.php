@@ -41,8 +41,20 @@ class BookController extends Controller
             });
         }
 
-        $paginatedBooks = $query->latest()->paginate(6)->withQueryString();
+        $sort = $request->query('sort', 'latest');
 
+        match ($sort) {
+            'oldest' => $query->oldest(),
+            'title_asc' => $query->orderBy('title', 'asc'),
+            'title_desc' => $query->orderBy('title', 'desc'),
+            'author_asc' => $query->orderBy(
+                Author::select('name')->whereColumn('authors.id', 'books.author_id'),
+                'asc'
+            ),
+            default => $query->latest(),
+        };
+
+        $paginatedBooks = $query->paginate(6)->withQueryString();
         $selectedBook = null;
         if ($request->filled('book')) {
             $selectedBook = Book::with(['author', 'publisher', 'genre'])
