@@ -16,29 +16,34 @@
         </header>
 
         @php
-            $externalNews = require resource_path('views/partials/external-news.php');
-
-            $dbItems = collect($articles->items())->map(function ($article) {
-                $dateObj = $article->published_at ? \Carbon\Carbon::parse($article->published_at) : ($article->updated_at ?? now());
-                $catLower = strtolower((string) ($article->category ?? ''));
+            $allMergedItems = collect($articles->items())->map(function ($article) {
+                $publishedAt = data_get($article, 'published_at');
+                $updatedAt = data_get($article, 'updated_at');
+                $dateObj = $publishedAt ? \Carbon\Carbon::parse($publishedAt) : ($updatedAt ? \Carbon\Carbon::parse($updatedAt) : now());
+                $category = (string) (data_get($article, 'category') ?? '');
+                $catLower = strtolower($category);
                 $isExternal = $catLower === 'liputan media' || str_contains($catLower, 'eksternal');
+                $content = (string) (data_get($article, 'content') ?? '');
 
                 $externalUrl = null;
-                if ($isExternal && !empty($article->content)) {
-                    if (preg_match('/href=["\'](https?:\/\/[^"\']+)["\']/i', $article->content, $matches)) {
+                if ($isExternal && $content !== '') {
+                    if (preg_match('/href=["\'](https?:\/\/[^"\']+)["\']/i', $content, $matches)) {
                         $externalUrl = $matches[1];
-                    } elseif (preg_match('/(https?:\/\/[^\s<]+)/i', strip_tags($article->content), $matches)) {
+                    } elseif (preg_match('/(https?:\/\/[^\s<]+)/i', strip_tags($content), $matches)) {
                         $externalUrl = $matches[1];
                     }
                 }
 
-                $rawPlain = trim(strip_tags(str_replace('</p>', ' ', (string) $article->content)));
+                $rawPlain = trim(strip_tags(str_replace('</p>', ' ', $content)));
                 if ($externalUrl) {
                     $rawPlain = trim(str_replace($externalUrl, '', $rawPlain));
                 }
-                $summary = $rawPlain !== '' ? \Illuminate\Support\Str::limit($rawPlain, 150) : '';
+                $excerpt = trim((string) (data_get($article, 'excerpt') ?? ''));
+                $summary = $rawPlain !== ''
+                    ? \Illuminate\Support\Str::limit($rawPlain, 150)
+                    : ($excerpt !== '' ? \Illuminate\Support\Str::limit($excerpt, 150) : '');
 
-                $mediaLabel = $article->category ?: 'Liputan Media';
+                $mediaLabel = $category ?: 'Liputan Media';
                 if ($externalUrl) {
                     $host = parse_url($externalUrl, PHP_URL_HOST);
                     if ($host) {
@@ -46,52 +51,23 @@
                     }
                 }
 
+                $imagePath = data_get($article, 'featured_image_path');
+
                 return [
-                    'id' => 'db-' . $article->id,
+                    'id' => 'db-' . data_get($article, 'id'),
                     'source' => $isExternal ? 'external' : 'internal',
                     'media' => $mediaLabel,
-                    'category' => $article->category,
+                    'category' => $category,
                     'date_raw' => $dateObj->format('Y-m-d'),
                     'date_label' => $dateObj->translatedFormat('d F Y'),
-                    'title' => $article->title,
+                    'title' => data_get($article, 'title'),
                     'summary' => $summary,
-                    'url' => $isExternal && $externalUrl ? $externalUrl : route('publications.show', $article->slug),
-                    'image' => $article->featured_image_path ? asset('assets/images/publications/'.$article->featured_image_path) : 'https://placehold.co/600x400?text=No+Image',
-                    'gallery_count' => $article->gallery_images_count,
+                    'url' => $isExternal && $externalUrl ? $externalUrl : route('publications.show', data_get($article, 'slug')),
+                    'image' => $imagePath ? asset('assets/images/publications/'.$imagePath) : 'https://placehold.co/600x400?text=No+Image',
+                    'gallery_count' => (int) (data_get($article, 'gallery_images_count') ?? 0),
                     'timestamp' => $dateObj->timestamp,
                 ];
-            });
-
-            $externalItems = collect($externalNews)->map(function ($ext) {
-                $dateObj = \Carbon\Carbon::parse($ext['date_raw']);
-                // Only include external items if no specific internal-only category filter or keyword blocks them
-                return array_merge($ext, [
-                    'timestamp' => $dateObj->timestamp,
-                ]);
-            });
-
-            // Filter external items by search query or category if user filtered
-            $qFilter = strtolower(trim((string) request('q', '')));
-            $catFilter = trim((string) request('category', ''));
-
-            if ($qFilter !== '') {
-                $externalItems = $externalItems->filter(function ($item) use ($qFilter) {
-                    return str_contains(strtolower($item['title']), $qFilter)
-                        || str_contains(strtolower($item['summary']), $qFilter)
-                        || str_contains(strtolower($item['media']), $qFilter);
-                });
-            }
-
-            if ($catFilter !== '') {
-                $externalItems = $externalItems->filter(function ($item) use ($catFilter) {
-                    return strcasecmp($item['category'], $catFilter) === 0;
-                });
-            }
-
-            $allMergedItems = $dbItems
-                ->concat($externalItems)
-                ->sortByDesc('timestamp')
-                ->values();
+            })->sortByDesc('timestamp')->values();
         @endphp
 
         <!-- Tab Pemisah Publikasi Internal & Liputan Eksternal -->
@@ -207,16 +183,7 @@
         if (!grid || !controls) return;
 
         const allCards = getSortedPoolCards();
-        let hiddenStaticIds = [];
-        try {
-            const rawHidden = localStorage.getItem('pub_hidden_static_external_v1');
-            const parsed = rawHidden ? JSON.parse(rawHidden) : [];
-            if (Array.isArray(parsed)) hiddenStaticIds = parsed;
-        } catch (e) {}
-
         const filteredCards = allCards.filter(card => {
-            const cardId = card.getAttribute('data-id');
-            if (cardId && hiddenStaticIds.includes(cardId)) return false;
             if (source === 'all') return true;
             return card.getAttribute('data-source') === source;
         });

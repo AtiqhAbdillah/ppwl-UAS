@@ -129,6 +129,30 @@ class PublicationSeeder extends Seeder
                 'summary' => 'Penerjunan relawan pengajar mahasiswa dalam program pendampingan membaca anak.',
                 'content' => '<p>Program kerja sama kemitraan perguruan tinggi membawa puluhan mahasiswa KKN terjun langsung mendampingi adik-adik di Tambun Selatan. Sinergi ini memperkuat program pengajaran literasi dasar dan numerasi menyenangkan.</p>',
             ],
+            [
+                'image' => 'publication-1.jpg',
+                'category' => 'Liputan Media',
+                'date' => '2026-10-18',
+                'title' => 'Gerobak Angkasa Tambun Selatan Hadirkan Ruang Baca Keliling bagi Anak Desa',
+                'summary' => 'Inisiatif remaja Tambun Selatan menghadirkan perpustakaan keliling gratis mendapat sambutan hangat warga dan perangkat desa setempat.',
+                'url' => 'https://radarbekasi.id',
+            ],
+            [
+                'image' => 'publication-2.jpg',
+                'category' => 'Liputan Media',
+                'date' => '2026-09-02',
+                'title' => 'Menjaga Nyala Literasi Anak Melalui Gerakan Relawan Muda di Bekasi',
+                'summary' => 'Sebanyak 20 relawan muda rutin menggelar kelas membaca bersama setiap akhir pekan di dua lokasi binaan Tambun Selatan.',
+                'url' => 'https://www.kompasiana.com',
+            ],
+            [
+                'image' => 'publication-3.jpg',
+                'category' => 'Liputan Media',
+                'date' => '2026-08-14',
+                'title' => 'Kolaborasi Komunitas Literasi Remaja Perluas Akses Buku Bacaan Bermutu',
+                'summary' => 'Program penyaluran buku bacaan anak terus diperluas melalui kerja sama dengan berbagai mitra pendidikan dan perusahaan.',
+                'url' => 'https://bekasikini.com',
+            ],
         ];
 
         foreach ($articles as $item) {
@@ -139,7 +163,7 @@ class PublicationSeeder extends Seeder
                     'category' => $item['category'],
                     'published_at' => $item['date'],
                     'excerpt' => $item['summary'],
-                    'content' => $item['content'],
+                    'content' => $item['content'] ?? $item['url'],
                     'featured_image_path' => $item['image'],
                     'status' => 'published',
                     'created_by' => $userId,
