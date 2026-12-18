@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\JoinUsController as WebJoinUsController;
 use App\Models\Event;
+use App\Models\JoinUsApplication;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class JoinUsController extends Controller
 {
@@ -70,6 +72,62 @@ class JoinUsController extends Controller
         return $this->successResponse(
             $this->formatEvent($event),
             'Detail event berhasil diambil.'
+        );
+    }
+
+    public function storeApplication(Request $request): JsonResponse
+    {
+        $type = $request->input('type');
+        $webController = new WebJoinUsController();
+        $settings = $webController->getSettings();
+
+        if ($type === 'volunteer' && in_array(strtolower((string) ($settings['volunteer']['status'] ?? 'buka')), ['tutup', 'berakhir', 'closed'])) {
+            return $this->errorResponse('Pendaftaran volunteer sedang ditutup.', 422);
+        }
+
+        if ($type === 'collaboration' && in_array(strtolower((string) ($settings['collaboration']['status'] ?? 'buka')), ['tutup', 'berakhir', 'closed'])) {
+            return $this->errorResponse('Pengajuan kerja sama sedang ditutup.', 422);
+        }
+
+        $validated = $request->validate([
+            'type' => ['required', 'string', Rule::in(['volunteer', 'event', 'collaboration'])],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'whatsapp' => ['required', 'string', 'max:30'],
+            'organization' => [
+                Rule::prohibitedIf($type !== 'collaboration'),
+                Rule::requiredIf($type === 'collaboration'),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'event_id' => [
+                Rule::prohibitedIf($type !== 'event'),
+                Rule::requiredIf($type === 'event'),
+                'nullable',
+                'integer',
+                Rule::exists('events', 'id')->where(fn ($query) => $query->where('registration_status', 'Buka')),
+            ],
+            'availability' => [Rule::prohibitedIf($type !== 'volunteer'), 'nullable', 'string', 'max:255'],
+            'motivation' => ['required', 'string', 'max:2000'],
+            'website' => ['prohibited'],
+        ]);
+
+        $application = JoinUsApplication::create([
+            'type' => $validated['type'],
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'whatsapp' => $validated['whatsapp'],
+            'organization' => $validated['organization'] ?? null,
+            'event_id' => $validated['event_id'] ?? null,
+            'availability' => $validated['availability'] ?? null,
+            'motivation' => $validated['motivation'],
+        ]);
+
+        return $this->successResponse(
+            $application,
+            'Terima kasih, formulir Anda sudah terkirim. Tim kami akan menghubungi Anda.',
+            201
         );
     }
 
