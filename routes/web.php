@@ -29,16 +29,15 @@ Route::get('/publication/{slug}', [PublicationController::class, 'show'])->name(
 Route::get('/digital-library', [BookController::class, 'indexPublic'])->name('library.index');
 
 Route::get('/join-us', [JoinUsController::class, 'indexPublic'])->name('join-us');
-Route::post('/join-us', [JoinUsController::class, 'storeApplication'])->middleware('throttle:5,1')->name('join-us.applications.store');
+Route::post('/join-us', [JoinUsController::class, 'storeApplication'])->middleware('throttle:contact')->name('join-us.applications.store');
 Route::get('/join-us/volunteer-event', [JoinUsController::class, 'indexEvents'])->name('join-us.events');
-Route::get('/join-us/volunteer-event/gerobak-angkasa', [JoinUsController::class, 'showEventDetail'])->name('join-us.event-detail');
 
 Route::get('/partnership', [MediaPartnerController::class, 'indexPublic'])->name('partnership');
 
 // Guest Authentication Routes (Login)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 });
 
 // Authenticated Admin Routes
@@ -106,3 +105,9 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('/dashboard', '/admin/dashboard')->name('dashboard');
     Route::redirect('/workspace/dashboard', '/admin/dashboard');
 });
+
+Route::get('/docs/api.json', function () {
+    return response()->file(public_path('api.json'), [
+        'Content-Type' => 'application/json',
+    ]);
+})->name('scramble.docs.document');

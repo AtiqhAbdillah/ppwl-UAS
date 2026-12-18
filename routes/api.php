@@ -37,6 +37,7 @@ Route::middleware('throttle:api')->group(function () {
     Route::get('/media-partners', [MediaPartnerController::class, 'index']);
 
     Route::get('/join-us', [JoinUsController::class, 'index']);
+    Route::post('/join-us', [JoinUsController::class, 'storeApplication'])->middleware('throttle:contact');
     Route::get('/events', [JoinUsController::class, 'events']);
     Route::get('/events/{slug}', [JoinUsController::class, 'showEvent']);
 
