@@ -6,6 +6,7 @@ use App\Jobs\LogAdminActivityJob;
 use App\Models\Publication;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -15,28 +16,56 @@ class PublicationController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Publication::where('status', 'published');
+        $categories = Cache::remember('publications.categories', 3600, function () {
+            return Publication::where('status', 'published')
+                ->pluck('category')
+                ->unique()
+                ->filter()
+                ->values()
+                ->toArray();
+        });
 
-        if ($request->filled('q')) {
-            $keyword = $request->query('q');
-            $query->where(function ($q) use ($keyword) {
-                $q->where('title', 'LIKE', "%{$keyword}%")
-                    ->orWhere('excerpt', 'LIKE', "%{$keyword}%")
-                    ->orWhere('category', 'LIKE', "%{$keyword}%");
+        if (! $request->filled('q') && ! $request->filled('category')) {
+            $allPublished = Cache::remember('publications.all.published', 600, function () {
+                return Publication::where('status', 'published')
+                    ->latest('published_at')
+                    ->get()
+                    ->toArray();
             });
+
+            $perPage = 6;
+            $page = max(1, (int) $request->query('page', 1));
+            $offset = ($page - 1) * $perPage;
+            $currentItems = array_slice($allPublished, $offset, $perPage);
+
+            $articles = new LengthAwarePaginator(
+                $currentItems,
+                count($allPublished),
+                $perPage,
+                $page,
+                [
+                    'path' => $request->url(),
+                    'query' => $request->query(),
+                ]
+            );
+        } else {
+            $query = Publication::where('status', 'published');
+
+            if ($request->filled('q')) {
+                $keyword = $request->query('q');
+                $query->where(function ($q) use ($keyword) {
+                    $q->where('title', 'LIKE', "%{$keyword}%")
+                        ->orWhere('excerpt', 'LIKE', "%{$keyword}%")
+                        ->orWhere('category', 'LIKE', "%{$keyword}%");
+                });
+            }
+
+            if ($request->filled('category')) {
+                $query->where('category', $request->query('category'));
+            }
+
+            $articles = $query->latest('published_at')->paginate(6)->withQueryString();
         }
-
-        if ($request->filled('category')) {
-            $query->where('category', $request->query('category'));
-        }
-
-        $categories = Publication::where('status', 'published')
-            ->pluck('category')
-            ->unique()
-            ->filter()
-            ->values();
-
-        $articles = $query->latest('published_at')->paginate(6)->withQueryString();
 
         return view('publications.index', compact('articles', 'categories'));
     }
@@ -298,7 +327,6 @@ class PublicationController extends Controller
             @unlink(public_path('assets/images/publications/'.$publication->featured_image_path));
         }
 
-        // Event deleting() pada model Publication otomatis menghapus file fisik galleryImages
         $publication->delete();
 
         LogAdminActivityJob::dispatch(
