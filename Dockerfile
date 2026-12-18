@@ -39,6 +39,9 @@ RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --opt
     && mkdir -p storage/app/private storage/app/public storage/framework/cache/data storage/framework/cache/locks storage/framework/sessions storage/framework/views storage/logs \
     && chown -R www-data:www-data storage bootstrap/cache
 
+RUN mkdir -p public/assets/images/publications \
+    && chown -R www-data:www-data public/assets/images/publications
+
 EXPOSE 80
 
 CMD ["apache2-foreground"]
