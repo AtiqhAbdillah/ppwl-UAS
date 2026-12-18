@@ -26,6 +26,11 @@ class BookSeeder extends Seeder
             ['image' => 'book-1.jpg', 'title' => 'Negeri 5 Menara: Edisi Komunitas', 'author' => 'Ahmad Fuadi', 'genre' => 'Novel', 'publisher' => 'Gramedia', 'description' => 'Kisah tentang belajar, hidup bersama, dan keyakinan yang menguatkan perjalanan meraih masa depan.'],
             ['image' => 'book-2.png', 'title' => 'Educated: Perjalanan Belajar', 'author' => 'Tara Westover', 'genre' => 'Memoar', 'publisher' => 'Gramedia', 'description' => 'Cerita perjalanan belajar yang membuka perspektif dan memberi ruang untuk bertumbuh.'],
             ['image' => 'book-3.png', 'title' => 'Quarter-Life Crisis: Mengenal Diri', 'author' => 'Maudy Ayunda', 'genre' => 'Pengembangan Diri', 'publisher' => 'Mizan', 'description' => 'Bacaan tentang mengenali nilai diri dan membuat keputusan dengan lebih terarah.'],
+            ['image' => 'book-2.png', 'title' => 'Cerita dari Rumah Baca', 'author' => 'Alya Pradipta', 'genre' => 'Novel', 'publisher' => 'Gramedia', 'description' => 'Kisah tentang persahabatan yang tumbuh di sebuah rumah baca kecil.'],
+            ['image' => 'book-3.png', 'title' => 'Langit Pagi di Desa Aksara', 'author' => 'Dimas Kartawijaya', 'genre' => 'Novel', 'publisher' => 'Gramedia', 'description' => 'Perjalanan seorang pemuda membangun harapan baru bersama warga desanya.'],
+            ['image' => 'book-2.png', 'title' => 'Jejak di Balik Rak Buku', 'author' => 'Nara Putri', 'genre' => 'Novel', 'publisher' => 'Gramedia', 'description' => 'Petualangan mencari jawaban yang tersembunyi di antara buku-buku lama.'],
+            ['image' => 'book-3.png', 'title' => 'Peta Kecil Menuju Perpustakaan', 'author' => 'Raka Wibisana', 'genre' => 'Novel', 'publisher' => 'Gramedia', 'description' => 'Cerita tentang anak-anak yang menemukan ruang belajar di tempat tak terduga.'],
+            ['image' => 'book-2.png', 'title' => 'Sepucuk Surat untuk Masa Depan', 'author' => 'Intan Safira', 'genre' => 'Novel', 'publisher' => 'Gramedia', 'description' => 'Catatan perjalanan tentang keluarga, pilihan, dan keberanian untuk berubah.'],
         ];
 
         foreach ($dummyBooks as $item) {
@@ -33,17 +38,21 @@ class BookSeeder extends Seeder
             $publisher = Publisher::firstOrCreate(['name' => $item['publisher']]);
             $genre = Genre::firstOrCreate(['name' => $item['genre']]);
 
-            Book::create([
-                'title' => $item['title'],
-                'slug' => Str::slug($item['title']),
-                'author_id' => $author->id,
-                'publisher_id' => $publisher->id,
-                'genre_id' => $genre->id,
-                'description' => $item['description'],
-                'cover_path' => $item['image'],
-                'is_published' => true,
-                'created_by' => $userId,
-            ]);
+            $slug = Str::slug($item['title']);
+
+            Book::updateOrCreate(
+                ['slug' => $slug],
+                [
+                    'title' => $item['title'],
+                    'author_id' => $author->id,
+                    'publisher_id' => $publisher->id,
+                    'genre_id' => $genre->id,
+                    'description' => $item['description'],
+                    'cover_path' => $item['image'],
+                    'is_published' => true,
+                    'created_by' => $userId,
+                ]
+            );
         }
     }
 }
