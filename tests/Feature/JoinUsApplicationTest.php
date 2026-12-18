@@ -98,10 +98,16 @@ class JoinUsApplicationTest extends TestCase
             'motivation' => 'Ingin menjadi pendamping membaca.',
         ]);
 
-        $this->actingAs($admin)
+       $this->actingAs($admin)
             ->get(route('admin.join-us.applications'))
             ->assertOk()
-            ->assertSee('Pendaftar Contoh')
+            ->assertSee('Pendaftar Contoh');
+
+        $application = \App\Models\JoinUsApplication::where('email', 'contoh@example.test')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.join-us.applications.show', $application->id))
+            ->assertOk()
             ->assertSee('Ingin menjadi pendamping membaca.');
     }
 }

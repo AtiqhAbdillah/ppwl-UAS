@@ -7,6 +7,7 @@ use App\Http\Controllers\MediaPartnerController;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\JoinUsApplication;
 use App\Models\Publication;
 use App\Models\Publisher;
 use App\Models\User;
@@ -73,46 +74,51 @@ class AdminViewsTest extends TestCase
         $response->assertSee('Ajukan Kerja Sama Kolaborasi');
     }
 
-    public function test_admin_join_us_volunteer_and_collaboration_update(): void
+    public function test_admin_join_us_internal_applications_flow(): void
     {
-        // 1. Volunteer edit page
-        $resVol = $this->actingAs($this->admin)->get('/admin/join-us?edit=volunteer');
-        $resVol->assertStatus(200);
-        $resVol->assertSee('Pengaturan Tautan Formulir Ikut Volunteer');
-        $resVol->assertSee('Tautan Pendaftaran');
-
-        // 2. Update volunteer form link
-        $updateVol = $this->actingAs($this->admin)->post('/admin/join-us', [
-            'section' => 'volunteer',
-            'title' => 'Ikut Volunteer Komunitas',
-            'form_link' => 'https://docs.google.com/forms/d/volunteer-test',
-            'status' => 'Buka',
-            'description' => 'Daftar sebagai relawan aktif.',
+        $volunteerApp = JoinUsApplication::create([
+            'type' => 'volunteer',
+            'name' => 'Budi Santoso',
+            'email' => 'budi@example.com',
+            'whatsapp' => '081234567890',
+            'availability' => 'Akhir pekan',
+            'motivation' => 'Ingin membantu literasi anak.',
+            'status' => 'baru',
         ]);
-        $updateVol->assertRedirect('/admin/join-us?edit=volunteer');
 
-        // 3. Collaboration edit page
-        $resCol = $this->actingAs($this->admin)->get('/admin/join-us?edit=collaboration');
-        $resCol->assertStatus(200);
-        $resCol->assertSee('Pengaturan Ajukan Kerja Sama Kolaborasi');
-        $resCol->assertSee('Tautan Formulir Kerja Sama');
-
-        // 4. Update collaboration form link
-        $updateCol = $this->actingAs($this->admin)->post('/admin/join-us', [
-            'section' => 'collaboration',
-            'title' => 'Ajukan Kerja Sama Kolaborasi Baru',
-            'form_link' => 'https://docs.google.com/forms/d/collab-test',
-            'status' => 'Buka',
-            'contact_email' => 'partner@literasitamsel.org',
-            'description' => 'Buka peluang kemitraan literasi.',
+        $collabApp = JoinUsApplication::create([
+            'type' => 'collaboration',
+            'name' => 'Siti Aminah',
+            'email' => 'siti@example.com',
+            'whatsapp' => '089876543210',
+            'organization' => 'Komunitas Baca Jaya',
+            'motivation' => 'Kolaborasi event donasi buku.',
+            'status' => 'baru',
         ]);
-        $updateCol->assertRedirect('/admin/join-us?edit=collaboration');
 
-        // 5. Verify public page reflects both links
-        $publicRes = $this->get('/join-us');
-        $publicRes->assertStatus(200);
-        $publicRes->assertSee('https://docs.google.com/forms/d/volunteer-test');
-        $publicRes->assertSee('https://docs.google.com/forms/d/collab-test');
+        $volList = $this->actingAs($this->admin)->get('/admin/join-us/applications/volunteer');
+        $volList->assertStatus(200);
+        $volList->assertSee('Pendaftar Ikut Volunteer');
+        $volList->assertSee('Budi Santoso');
+
+        $volDetail = $this->actingAs($this->admin)->get(route('admin.join-us.applications.show', $volunteerApp->id));
+        $volDetail->assertStatus(200);
+        $volDetail->assertSee('Ingin membantu literasi anak.');
+        $this->assertDatabaseHas('join_us_applications', [
+            'id' => $volunteerApp->id,
+            'status' => 'dibaca',
+        ]);
+
+        $colList = $this->actingAs($this->admin)->get('/admin/join-us/applications/collaboration');
+        $colList->assertStatus(200);
+        $colList->assertSee('Pengajuan Kerja Sama Kolaborasi');
+        $colList->assertSee('Komunitas Baca Jaya');
+
+        $deleteRes = $this->actingAs($this->admin)->delete(route('admin.join-us.applications.destroy', $collabApp->id));
+        $deleteRes->assertRedirect(route('admin.join-us.applications', 'collaboration'));
+        $this->assertDatabaseMissing('join_us_applications', [
+            'id' => $collabApp->id,
+        ]);
     }
 
     public function test_admin_volunteer_events_crud(): void
