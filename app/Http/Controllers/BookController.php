@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\LogAdminActivityJob;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Genre;
 use App\Models\Publisher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class BookController extends Controller
@@ -41,7 +43,20 @@ class BookController extends Controller
             });
         }
 
-        $paginatedBooks = $query->latest()->paginate(6)->withQueryString();
+        $sort = $request->query('sort', 'latest');
+
+        match ($sort) {
+            'oldest' => $query->oldest(),
+            'title_asc' => $query->orderBy('title', 'asc'),
+            'title_desc' => $query->orderBy('title', 'desc'),
+            'author_asc' => $query->orderBy(
+                Author::select('name')->whereColumn('authors.id', 'books.author_id'),
+                'asc'
+            ),
+            default => $query->latest(),
+        };
+
+        $paginatedBooks = $query->paginate(6)->withQueryString();
 
         $selectedBook = null;
         if ($request->filled('book')) {
@@ -51,8 +66,13 @@ class BookController extends Controller
                 ->first();
         }
 
-        $genres = Genre::orderBy('name')->pluck('name');
-        $publishers = Publisher::orderBy('name')->pluck('name');
+        $genres = Cache::remember('books.genres', 3600, function () {
+            return Genre::orderBy('name')->pluck('name')->toArray();
+        });
+
+        $publishers = Cache::remember('books.publishers', 3600, function () {
+            return Publisher::orderBy('name')->pluck('name')->toArray();
+        });
 
         return view('library.index', compact(
             'paginatedBooks',
@@ -62,9 +82,6 @@ class BookController extends Controller
         ));
     }
 
-    /**
-     * Check if user has permission to manage Digital Library.
-     */
     protected function checkPrivilege(): void
     {
         if (auth()->check() && ! auth()->user()->isSuperAdmin() && ! auth()->user()->hasPrivilege('library')) {
@@ -72,9 +89,6 @@ class BookController extends Controller
         }
     }
 
-    /**
-     * Display a listing of the resource for the admin panel.
-     */
     public function indexAdmin(Request $request)
     {
         $query = Book::with(['author', 'publisher', 'genre'])->latest();
@@ -103,17 +117,11 @@ class BookController extends Controller
         return view('admin.library.index', compact('books', 'genres', 'publishers'));
     }
 
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
         return redirect()->route('admin.library.index');
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         $authors = Author::orderBy('name')->pluck('name');
@@ -124,9 +132,6 @@ class BookController extends Controller
         return view('admin.library.create', compact('authors', 'publishers', 'genres', 'conditions'));
     }
 
-    /**
-     * Show the dedicated form for creating a new book in admin.
-     */
     public function createAdmin()
     {
         $this->checkPrivilege();
@@ -139,9 +144,6 @@ class BookController extends Controller
         return view('admin.library.create', compact('genres', 'publishers', 'authors', 'conditions'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $this->checkPrivilege();
@@ -198,12 +200,13 @@ class BookController extends Controller
             'created_by' => Auth::id(),
         ]);
 
+        $this->clearBookCache();
+
+        LogAdminActivityJob::dispatch(Auth::user()->name ?? 'Admin', 'Digital Library', 'CREATE', $validated['title']);
+
         return redirect()->route('admin.library.index')->with('success', 'Buku "'.$validated['title'].'" berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
         $book = Book::with(['author', 'publisher', 'genre'])->findOrFail($id);
@@ -211,9 +214,6 @@ class BookController extends Controller
         return redirect()->route('library.index', ['book' => $book->slug]);
     }
 
-    /**
-     * Show the dedicated form for editing the specified book in admin.
-     */
     public function editAdmin(string $id)
     {
         $this->checkPrivilege();
@@ -227,9 +227,6 @@ class BookController extends Controller
         return view('admin.library.edit', compact('book', 'genres', 'publishers', 'authors', 'conditions'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Book $book)
     {
         $book->load(['author', 'publisher', 'genre']);
@@ -242,9 +239,6 @@ class BookController extends Controller
         return view('admin.library.edit', compact('book', 'authors', 'publishers', 'genres', 'conditions'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Book $book)
     {
         $this->checkPrivilege();
@@ -315,12 +309,13 @@ class BookController extends Controller
             'cover_path' => $coverPath,
         ]);
 
+        $this->clearBookCache();
+
+        LogAdminActivityJob::dispatch(Auth::user()->name ?? 'Admin', 'Digital Library', 'UPDATE', $validated['title']);
+
         return redirect()->route('admin.library.index')->with('success', 'Data buku berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Book $book)
     {
         $this->checkPrivilege();
@@ -332,12 +327,13 @@ class BookController extends Controller
         $title = $book->title;
         $book->delete();
 
+        $this->clearBookCache();
+
+        LogAdminActivityJob::dispatch(Auth::user()->name ?? 'Admin', 'Digital Library', 'DELETE', $title);
+
         return redirect()->route('admin.library.index')->with('success', 'Buku "'.$title.'" berhasil dihapus dari katalog!');
     }
 
-    /**
-     * Delete a genre if no books are using it.
-     */
     public function destroyGenre(Request $request)
     {
         $this->checkPrivilege();
@@ -362,14 +358,13 @@ class BookController extends Controller
         $genreName = $genre->name;
         $genre->delete();
 
+        $this->clearBookCache();
+
         return response()->json([
             'message' => 'Genre "'.$genreName.'" berhasil dihapus.',
         ]);
     }
 
-    /**
-     * Delete a custom physical condition by resetting books using it back to Baik.
-     */
     public function destroyCondition(Request $request)
     {
         $this->checkPrivilege();
@@ -409,5 +404,12 @@ class BookController extends Controller
         }
 
         return $slug;
+    }
+
+    private function clearBookCache(): void
+    {
+        Cache::forget('books.genres');
+        Cache::forget('books.publishers');
+        Cache::forget('web.home.latest_books');
     }
 }
