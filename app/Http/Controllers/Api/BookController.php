@@ -285,4 +285,32 @@ class BookController extends Controller
 
         return $slug;
     }
+
+    public function genres(): JsonResponse
+    {
+        $genres = Genre::withCount(['books' => fn ($q) => $q->where('is_published', true)])
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($genre) => [
+                'id'          => $genre->id,
+                'name'        => $genre->name,
+                'books_count' => $genre->books_count,
+            ]);
+
+        return $this->successResponse($genres, 'Daftar genre buku berhasil diambil.');
+    }
+
+    public function publishers(): JsonResponse
+    {
+        $publishers = Publisher::withCount(['books' => fn ($q) => $q->where('is_published', true)])
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($publisher) => [
+                'id'          => $publisher->id,
+                'name'        => $publisher->name,
+                'books_count' => $publisher->books_count,
+            ]);
+
+        return $this->successResponse($publishers, 'Daftar penerbit buku berhasil diambil.');
+    }
 }
