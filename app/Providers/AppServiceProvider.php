@@ -68,9 +68,7 @@ class AppServiceProvider extends ServiceProvider
                         ], 429, $headers);
                     }
 
-                    return back()
-                        ->withInput()
-                        ->withErrors(['rate_limit' => $message]);
+                    abort(429, $message, $headers);
                 });
         });
 
