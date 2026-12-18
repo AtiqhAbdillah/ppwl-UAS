@@ -1,0 +1,44 @@
+services:
+  app:
+    build: .
+    container_name: ppwl-app
+    ports:
+      - "8000:80"
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      QUEUE_CONNECTION: database
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  queue:
+    build: .
+    container_name: ppwl-queue
+    command: php artisan queue:work --sleep=3 --tries=3
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      QUEUE_CONNECTION: database
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: ppwl-db
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-ppwl_uas}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  db_data:
