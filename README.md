@@ -1,3 +1,11 @@
+# DOMAIN
+
+https://ppwl-uas-production.up.railway.app/
+
+# LINK VIDEO UAS PPWL
+
+[https://drive.google.com/drive/folders/1RZG4J1CdPe_TLGY6y1Ls3YNU_BEETTIw?usp=drive_link]
+
 # Komunitas Literasi
 
 Aplikasi web berbasis Laravel untuk Komunitas Literasi.
@@ -32,18 +40,64 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 Jika `.env` sudah ada, jangan menyalinnya kembali atau membuat ulang application key. Jalankan `php artisan migrate --force` setelah mengambil perubahan database. Jika aset frontend berubah, jalankan `npm run build`.
 
-## Environment Variables di Vercel dengan TiDB
+## API Endpoints
 
-Deploy aplikasi sebagai container Laravel menggunakan `Dockerfile`, bukan sebagai situs statis Vite. `vercel.json` mengarahkan semua request ke aplikasi Laravel dalam container.
+Semua endpoint menggunakan prefix `/api`. Contoh base URL lokal: `http://localhost:8000/api`.
 
-Jika project Vercel yang sudah ada masih meminta output directory `dist`, ubah **Framework Preset** di **Project Settings → Build and Deployment** menjadi **Container**, lalu hapus nilai **Output Directory** yang diatur manual. Pastikan **Root Directory** menunjuk ke folder repository ini. Build container memerlukan Docker; Vercel membangunnya saat deployment.
+### Public
 
-Gunakan [`.env.vercel.example`](./.env.vercel.example) sebagai daftar variabel untuk **Project Settings → Environment Variables** di Vercel. Jangan unggah `.env` lokal atau menyimpan password TiDB maupun `APP_KEY` ke repository.
+Endpoint berikut tidak memerlukan autentikasi. Rate limit login adalah 5 percobaan per menit per IP, sedangkan pengiriman formulir Join Us dibatasi 3 request per menit per IP. Route lain mengikuti rate limit API.
 
-1. Isi `APP_KEY` dengan hasil `php artisan key:generate --show`, dan isi `APP_URL` dengan URL production Vercel Anda.
-2. Ambil host, port, nama database, username, dan password dari menu **Connect** di TiDB Cloud. Masukkan nilainya ke `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`. `DB_CONNECTION` tetap `mysql`.
-3. TiDB Cloud Starter/Essential mewajibkan TLS. `MYSQL_ATTR_SSL_CA` harus menunjuk ke CA bundle yang tersedia pada runtime PHP deployment; sesuaikan path tersebut dengan runtime yang dipakai. Untuk tipe cluster TiDB lain, ikuti pengaturan TLS yang ditampilkan pada menu **Connect**.
-4. Jalankan migrasi database terhadap TiDB sebelum deployment pertama dan setelah ada migrasi baru, misalnya dari lingkungan yang memiliki akses ke database dengan `php artisan migrate --force`. Jangan menjalankan migrasi otomatis saat container mulai karena beberapa instance dapat mulai bersamaan.
-5. Atur variabel untuk environment **Production** (dan Preview bila diperlukan), lalu redeploy agar nilainya digunakan.
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| POST | `/login` | Login dan memperoleh token autentikasi |
+| GET | `/home` | Data halaman utama |
+| GET | `/about` | Data halaman tentang |
+| GET | `/settings` | Pengaturan dan informasi publik |
+| GET | `/books` | Daftar buku terbit; mendukung pencarian, filter, dan pagination |
+| GET | `/books/{slug}` | Detail buku berdasarkan slug |
+| GET | `/genres` | Daftar genre dan jumlah buku terbit |
+| GET | `/publishers` | Daftar penerbit dan jumlah buku terbit |
+| GET | `/categories` | Alias untuk `/genres` |
+| GET | `/tags` | Alias untuk `/publishers` |
+| GET | `/publications` | Daftar publikasi |
+| GET | `/publications/{slug}` | Detail publikasi berdasarkan slug |
+| GET | `/media-partners` | Daftar mitra media |
+| GET | `/join-us` | Informasi volunteer, kolaborasi, dan event |
+| POST | `/join-us` | Mengirim pengajuan volunteer, event, atau kolaborasi |
+| GET | `/events` | Daftar event volunteer |
+| GET | `/events/{slug}` | Detail event berdasarkan slug |
 
-`SESSION_DRIVER=database` menyimpan session secara persisten di TiDB; tabel `sessions` dibuat oleh migrasi aplikasi. `CACHE_STORE=array` dan `QUEUE_CONNECTION=sync` menghindari ketergantungan pada proses lokal yang tidak persisten di serverless. `FILESYSTEM_DISK=local` tidak menyediakan penyimpanan file persisten; gunakan object storage bila aplikasi perlu menyimpan upload di production.
+### Memerlukan autentikasi Sanctum
+
+Kirim token dari endpoint login melalui header `Authorization: Bearer <token>`.
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/me` | Informasi pengguna yang sedang login |
+| POST | `/logout` | Logout dan mencabut token saat ini |
+| GET | `/admin/dashboard` | Ringkasan data dashboard |
+| GET | `/admin/books` | Daftar buku untuk admin |
+| POST | `/admin/books` | Menambahkan buku |
+| PUT | `/admin/books/{id}` | Memperbarui buku |
+| DELETE | `/admin/books/{id}` | Menghapus buku |
+| GET | `/admin/publications` | Daftar publikasi untuk admin |
+| POST | `/admin/publications` | Menambahkan publikasi |
+| PUT | `/admin/publications/{id}` | Memperbarui publikasi |
+| DELETE | `/admin/publications/{id}` | Menghapus publikasi |
+| POST | `/admin/media-partners` | Menambahkan mitra media |
+| PUT | `/admin/media-partners/{id}` | Memperbarui mitra media |
+| DELETE | `/admin/media-partners/{id}` | Menghapus mitra media |
+| PUT | `/admin/join-us` | Memperbarui pengaturan Join Us |
+| POST | `/admin/events` | Menambahkan event |
+| PUT | `/admin/events/{id}` | Memperbarui event |
+| DELETE | `/admin/events/{id}` | Menghapus event |
+| PUT | `/admin/settings` | Memperbarui pengaturan aplikasi |
+| GET | `/admin/users` | Daftar pengguna |
+| POST | `/admin/users` | Menambahkan pengguna |
+| GET | `/admin/users/{username}` | Detail pengguna |
+| PUT | `/admin/users/{username}` | Memperbarui pengguna |
+| PATCH | `/admin/users/{username}/deactivate` | Menonaktifkan pengguna |
+| PATCH | `/admin/users/{username}/restore` | Memulihkan pengguna |
+| DELETE | `/admin/users/{username}/force-delete` | Menghapus pengguna secara permanen |
+| POST | `/admin/users/{username}/transfer-super-admin` | Memindahkan peran super admin |
