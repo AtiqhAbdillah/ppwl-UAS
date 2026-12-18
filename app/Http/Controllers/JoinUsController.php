@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessJoinUsApplicationJob;
 use App\Models\Event;
 use App\Models\JoinUsApplication;
 use Illuminate\Http\Request;
@@ -132,7 +133,7 @@ class JoinUsController extends Controller
             'website' => ['prohibited'],
         ]);
 
-        JoinUsApplication::create([
+        $application = JoinUsApplication::create([
             'type' => $validated['type'],
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -142,6 +143,8 @@ class JoinUsController extends Controller
             'availability' => $validated['availability'] ?? null,
             'motivation' => $validated['motivation'],
         ]);
+        
+        ProcessJoinUsApplicationJob::dispatch($application);
 
         return redirect()->route('join-us')
             ->with('success', 'Terima kasih, formulir Anda sudah terkirim. Tim kami akan menghubungi Anda.');
