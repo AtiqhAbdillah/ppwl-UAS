@@ -57,11 +57,30 @@
                         <label class="book-filter-label" for="book-publisher">Penerbit</label>
                         <select id="book-publisher" name="publisher" onchange="this.form.submit()">
                             <option value="">Semua penerbit</option>
-                            <!-- Looping Penerbit Dinamis dari Database -->
                             @foreach ($publishers as $pub)
                                 <option value="{{ $pub }}" @selected(request('publisher') === $pub)>{{ $pub }}</option>
                             @endforeach
                         </select>
+
+                        <fieldset>
+                        <legend>Urutkan</legend>
+                        <label class="book-radio">
+                            <input type="radio" name="sort" value="latest" @checked(request('sort', 'latest') === 'latest') onchange="this.form.submit()">
+                            <span>Terbaru</span>
+                        </label>
+                        <label class="book-radio">
+                            <input type="radio" name="sort" value="oldest" @checked(request('sort') === 'oldest') onchange="this.form.submit()">
+                            <span>Terlama</span>
+                        </label>
+                        <label class="book-radio">
+                            <input type="radio" name="sort" value="title_asc" @checked(request('sort') === 'title_asc') onchange="this.form.submit()">
+                            <span>Judul (A–Z)</span>
+                        </label>
+                        <label class="book-radio">
+                            <input type="radio" name="sort" value="title_desc" @checked(request('sort') === 'title_desc') onchange="this.form.submit()">
+                            <span>Judul (Z–A)</span>
+                        </label>
+                    </fieldset>
                     </form>
                 </aside>
 
