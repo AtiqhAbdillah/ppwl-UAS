@@ -74,11 +74,13 @@ class AppServiceProvider extends ServiceProvider
                 });
         });
 
-        Scramble::configure()
-            ->withDocumentTransformers(function (OpenApi $openApi) {
-                $openApi->secure(
-                    SecurityScheme::http('bearer', 'JWT')
-                );
-            });
+        if (class_exists(Scramble::class)) {
+            Scramble::configure()
+                ->withDocumentTransformers(function (OpenApi $openApi) {
+                    $openApi->secure(
+                        SecurityScheme::http('bearer', 'JWT')
+                    );
+                });
+        }
     }
 }
