@@ -1,16 +1,20 @@
-# DOMAIN
-
-https://ppwl-uas-production.up.railway.app/
-
-# LINK VIDEO UAS PPWL
-
-[https://drive.google.com/drive/folders/1RZG4J1CdPe_TLGY6y1Ls3YNU_BEETTIw?usp=drive_link]
-
 # Komunitas Literasi
 
-Aplikasi web berbasis Laravel untuk Komunitas Literasi.
+Aplikasi web berbasis Laravel untuk Komunitas Literasi yang mencakup pengelolaan katalog buku digital (*Digital Library*), publikasi artikel beserta galeri foto, serta formulir **Join Us** (pendaftaran volunteer, volunteer event, dan kerja sama) yang tersimpan di dashboard **Join Us → Lihat formulir masuk**.
 
-Publikasi mendukung galeri foto yang dikelola dari halaman tambah/edit artikel dan ditampilkan di halaman publikasi. Formulir Join Us menerima pendaftaran volunteer, volunteer event, dan kerja sama; pengajuan tersimpan di dashboard **Join Us → Lihat formulir masuk**.
+## Link Penting
+
+- **Domain Produksi:** https://ppwl-uas-production.up.railway.app/
+- **Video Demo UAS PPWL:** https://drive.google.com/drive/folders/1RZG4J1CdPe_TLGY6y1Ls3YNU_BEETTIw?usp=drive_link
+
+## Akun Admin Contoh
+
+Gunakan akun berikut untuk mencoba fitur manajemen pada halaman `/login` atau endpoint `POST /api/login`:
+
+| Role | Username | Password |
+|---|---|---|
+| Admin Konten | `adminkonten` | `password123` |
+| Super Admin | `superadmin` | `password123` |
 
 ## Menjalankan di localhost (Windows)
 
@@ -39,6 +43,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 ```
 
 Jika `.env` sudah ada, jangan menyalinnya kembali atau membuat ulang application key. Jalankan `php artisan migrate --force` setelah mengambil perubahan database. Jika aset frontend berubah, jalankan `npm run build`.
+
+## Catatan Deployment
+
+Aplikasi ini di-deploy secara *live* dengan konfigurasi berikut:
+
+- **URL Produksi:** https://ppwl-uas-production.up.railway.app/
+- **Platform Hosting:** Railway
+- **Database Produksi:** TiDB Cloud / MySQL
+- **Penyimpanan File Upload:** Disimpan di folder `public/assets/images/` (`books`, `publications`, dll.)
+- **Queue Worker:** Menjalankan `php artisan queue:work` untuk memproses background job (seperti `LogAdminActivityJob` dan `ProcessJoinUsApplicationJob`).
+- **Build & Migrasi:** Menjalankan `php artisan migrate --force`, `npm run build`, serta mengatur environment variable (`APP_URL`, `DB_*`, `QUEUE_CONNECTION`, dll.) pada dashboard Railway.
 
 ## API Endpoints
 
@@ -101,3 +116,158 @@ Kirim token dari endpoint login melalui header `Authorization: Bearer <token>`.
 | PATCH | `/admin/users/{username}/restore` | Memulihkan pengguna |
 | DELETE | `/admin/users/{username}/force-delete` | Menghapus pengguna secara permanen |
 | POST | `/admin/users/{username}/transfer-super-admin` | Memindahkan peran super admin |
+
+## Entity Relationship Diagram (ERD)
+
+```mermaid
+erDiagram
+    USERS ||--o{ PUBLICATIONS : creates
+    USERS ||--o{ BOOKS : creates
+    USERS ||--o{ MEDIA_PARTNERS : creates
+    USERS ||--o{ EVENTS : creates
+    AUTHORS ||--o{ BOOKS : writes
+    PUBLISHERS ||--o{ BOOKS : publishes
+    GENRES ||--o{ BOOKS : categorizes
+    PUBLICATIONS ||--o{ PUBLICATION_IMAGES : has
+    EVENTS |o--o{ JOIN_US_APPLICATIONS : receives
+
+    USERS {
+        bigint id PK
+        string name
+        string username UK
+        string email UK
+        timestamp email_verified_at
+        string password
+        enum role
+        enum status
+        json privileges
+        string remember_token
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+    PUBLICATIONS {
+        bigint id PK
+        string title
+        string slug UK
+        string category
+        date published_at
+        text excerpt
+        longtext content
+        string featured_image_path
+        string status
+        bigint created_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    PUBLICATION_IMAGES {
+        bigint id PK
+        bigint publication_id FK
+        string image_path
+        timestamp created_at
+        timestamp updated_at
+    }
+    BOOKS {
+        bigint id PK
+        string title
+        string slug UK
+        bigint author_id FK
+        bigint publisher_id FK
+        bigint genre_id FK
+        text description
+        string isbn UK
+        string condition
+        string cover_path
+        boolean is_published
+        bigint created_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    AUTHORS {
+        bigint id PK
+        string name
+        timestamp created_at
+        timestamp updated_at
+    }
+    PUBLISHERS {
+        bigint id PK
+        string name
+        timestamp created_at
+        timestamp updated_at
+    }
+    GENRES {
+        bigint id PK
+        string name
+        timestamp created_at
+        timestamp updated_at
+    }
+    MEDIA_PARTNERS {
+        bigint id PK
+        string name
+        string image_path
+        bigint created_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    EVENTS {
+        bigint id PK
+        string name
+        string slug UK
+        string location
+        enum registration_status
+        date schedule
+        date registration_deadline
+        int volunteer_quota
+        string form_url
+        string poster_path
+        string document_path
+        text description
+        bigint created_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    JOIN_US_APPLICATIONS {
+        bigint id PK
+        string type
+        string name
+        string email
+        string whatsapp
+        string organization
+        bigint event_id FK
+        string availability
+        text motivation
+        string status
+        timestamp created_at
+        timestamp updated_at
+    }
+    NOTIFICATIONS {
+        uuid id PK
+        string type
+        string notifiable_type
+        bigint notifiable_id
+        text data
+        timestamp read_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    PERSONAL_ACCESS_TOKENS {
+        bigint id PK
+        string tokenable_type
+        bigint tokenable_id
+        text name
+        string token UK
+        text abilities
+        timestamp last_used_at
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    SESSIONS {
+        string id PK
+        bigint user_id
+        string ip_address
+        text user_agent
+        longtext payload
+        int last_activity
+    }
+```
