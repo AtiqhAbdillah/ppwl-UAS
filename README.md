@@ -54,6 +54,7 @@ Aplikasi ini di-deploy secara *live* dengan konfigurasi berikut:
 - **Penyimpanan File Upload:** Disimpan di folder `public/assets/images/` (`books`, `publications`, dll.)
 - **Queue Worker:** Menjalankan `php artisan queue:work` untuk memproses background job (seperti `LogAdminActivityJob` dan `ProcessJoinUsApplicationJob`).
 - **Build & Migrasi:** Menjalankan `php artisan migrate --force`, `npm run build`, serta mengatur environment variable (`APP_URL`, `DB_*`, `QUEUE_CONNECTION`, dll.) pada dashboard Railway.
+- **Masa Aktif Hosting:** Menggunakan paket *trial* Railway yang aktif selama **30 hari** sejak tanggal deployment pertama (diperkirakan aktif hingga **15 Januari 2027**). Jika link produksi sudah tidak dapat diakses setelah tanggal tersebut, aplikasi tetap dapat dijalankan secara lokal mengikuti panduan instalasi di atas.
 
 ## API Endpoints
 
